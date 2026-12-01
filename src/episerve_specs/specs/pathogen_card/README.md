@@ -38,7 +38,7 @@ that typos do not pass unnoticed.
 | `summary` | `mean`, `median`, `sd`, `dispersion`, `quantiles`, `range`, `uncertainty` | summary or distribution |
 | `distribution` | `family`, `parameters`, `parameter_uncertainty`, `derivation` | summary or distribution |
 | `subtype` | the `id` of a declared subtype | no |
-| `reproduction_type` | `basic` or `effective` | for `reproduction_number` only |
+| `reproduction_type` | `basic`, `effective` or `mixed` (basic and effective values taken together) | for `reproduction_number` only |
 | `method` | `study_type`, `inference`, `censored`, `right_truncated`, `phase_bias_adjusted`, `discretised`, `transmission_mode` | no |
 | `context` | `country`, `region`, `start_date`, `end_date`, `age`, `sample_size` | no |
 | `data_group` | the same value marks estimates from the same data | no |

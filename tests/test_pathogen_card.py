@@ -222,6 +222,16 @@ def test_case_fatality_risk_range_covers_every_value(summary, path):
     assert_issue(card(r), path, "between 0 and")
 
 
+@pytest.mark.parametrize("kind", ["basic", "effective", "mixed"])
+def test_reproduction_type_values(kind):
+    assert_clean(card(ratio("reproduction_number", "1", 1.5, reproduction_type=kind)))
+
+
+def test_reproduction_type_rejects_other_values():
+    assert_issue(card(ratio("reproduction_number", "1", 1.5, reproduction_type="average")),
+                 "records/0/reproduction_type", "")
+
+
 def test_reproduction_type_is_required_and_only_there():
     assert_issue(card(ratio("reproduction_number", "1", 1.5)), "records/0/reproduction_type", "required")
     assert_issue(card(record(reproduction_type="basic")), "records/0/reproduction_type", "only")

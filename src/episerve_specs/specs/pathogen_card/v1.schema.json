@@ -221,9 +221,10 @@
           "enum": [
             "basic",
             "effective",
+            "mixed",
             null
           ],
-          "description": "For a reproduction_number only."
+          "description": "For a reproduction_number only. mixed: basic and effective values taken together, as in a review that does not separate them."
         },
         "summary": {
           "$ref": "#/$defs/summary"

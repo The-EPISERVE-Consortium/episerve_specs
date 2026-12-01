@@ -215,7 +215,7 @@ def _origin(path: str, record: dict) -> list[Issue]:
 def _reproduction_type(path: str, record: dict) -> list[Issue]:
     given = record.get("reproduction_type") is not None
     if record.get("parameter") == "reproduction_number":
-        return [] if given else [_error(f"{path}/reproduction_type", "required: basic or effective")]
+        return [] if given else [_error(f"{path}/reproduction_type", "required: basic, effective or mixed")]
     return [_error(f"{path}/reproduction_type", "only a reproduction_number has one")] if given else []
 
 
