@@ -51,7 +51,7 @@ timestamps may include fractional seconds and UTC offsets.
 
 | Kind | Recognised by | `provenance` requires | Profile |
 |---|---|---|---|
-| pathogen card (since 0.8.0) | `profile.additionalType: pathogen-card` | `prov:generatedAtTime`, `prov:wasAttributedTo`; `prov:wasDerivedFrom` is optional | `license` (warning if missing). The `@id` has no `-raw` suffix, and one component is `components/pathogen-card.json` ([pathogen-card](../pathogen_card/README.md) spec) |
+| pathogen card (since 0.8.0) | `profile.additionalType: pathogen-card` | `prov:generatedAtTime`, `prov:wasAttributedTo`; `prov:wasDerivedFrom` is optional | `license` (warning if missing). The `@id` is derived from `profile.name` (see below) and has no `-raw` suffix, and one component is `components/pathogen-card.json` ([pathogen-card](../pathogen_card/README.md) spec) |
 | raw dataset | `@id` ends in `-raw` | `prov:generatedAtTime`, `prov:wasAttributedTo` | `url` (the source), `distribution`, `license`, `creditText`, `additionalType` (category) |
 | processed dataset | any other dataset | the same, and `prov:wasDerivedFrom`: `{"@id": <raw QID>, "prov:hadPrimarySource": <URL>}`, or a list of them for a dataset of several files | as raw |
 | model run | `prov:wasGeneratedBy` | `@id`, `@type: prov:Activity`, `prov:startedAtTime`, `prov:endedAtTime`, `prov:used` (the inputs, each with an `@id`), `prov:wasAssociatedWith` (the model image, with an `@id`) | `url` is the model image |
@@ -62,6 +62,19 @@ and `files`. Both `files.input` and `files.reference` require a `component`
 name, `sha256` checksum, `rows` count, and `columns` list. A
 `files.definition` entry is optional and requires its component name and checksum
 when present. Older benchmark provenance can name source objects by bare QID.
+
+## Pathogen card identifiers
+
+The QID of a pathogen card is derived from its `profile.name`: the SHA-256 of the
+name modulo 10^13, written as 13 digits after `Q` (the formula of the model and
+dataset QIDs). Since 0.9.0 another QID is an error. Because the QID follows from
+the name, a card's name never changes.
+
+```python
+from episerve_specs import pathogen_card_qid
+
+pathogen_card_qid("pathogen-card-influenza-a")   # 'Q0591625990785'
+```
 
 ## Warnings
 

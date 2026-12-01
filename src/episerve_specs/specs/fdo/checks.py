@@ -6,6 +6,8 @@ reported separately, so a check only reports what it can see and skips values of
 
 from __future__ import annotations
 
+import hashlib
+
 from ...result import Issue
 
 def _dict(value) -> dict:
@@ -14,6 +16,21 @@ def _dict(value) -> dict:
 
 def _list(value) -> list:
     return value if isinstance(value, list) else []
+
+
+def pathogen_card_qid(name: str) -> str:
+    """The QID of the pathogen card with this ``profile.name``: the name's SHA-256 modulo 10^13.
+
+    The formula of the model QIDs (from the image) and dataset QIDs (from the file name). The same
+    name always gives the same QID, so a card's name must not change.
+
+    Raises:
+        ValueError: ``name`` is not a non-blank string that can be encoded as UTF-8.
+    """
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("a pathogen card needs a non-blank name")
+    digest = hashlib.sha256(name.encode("utf-8")).hexdigest()
+    return f"Q{int(digest, 16) % 10**13:013d}"
 
 
 def detect(document) -> str | None:
@@ -55,9 +72,21 @@ def _identity(fdo: dict, kind: str) -> list[Issue]:
     if len(set(ids.values())) > 1:
         return [Issue("error", "@id", "the identifiers differ: " + ", ".join(f"{k} = {v}" for k, v in ids.items()))]
     issues = []
+    if kind == "card":
+        issues += _card_qid(fdo.get("@id"), profile.get("name"))
     if kind == "benchmark" and kernel.get("immutable") is False:
         issues.append(Issue("warning", "kernel/immutable", "a benchmark is finalized and should be immutable"))
     return issues
+
+
+def _card_qid(qid, name) -> list[Issue]:
+    try:
+        expected = pathogen_card_qid(name)
+    except ValueError:
+        return []  # a missing or malformed name is reported by the schema
+    if qid == expected:
+        return []
+    return [Issue("error", "@id", f"the QID of the pathogen card named {name!r} is {expected}, not {qid!r}")]
 
 
 def _components(fdo: dict, kind: str) -> list[Issue]:

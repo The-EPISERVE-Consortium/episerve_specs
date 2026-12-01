@@ -7,12 +7,12 @@
       "fdo": "https://w3id.org/fdo/vocabulary/"
     }
   ],
-  "@id": "Q1000000000001",
+  "@id": "Q8976173413286",
   "@type": "DigitalObject",
   "kernel": {
-    "@id": "Q1000000000001",
+    "@id": "Q8976173413286",
     "digitalObjectType": "https://schema.org/Dataset",
-    "primaryIdentifier": "Q1000000000001",
+    "primaryIdentifier": "Q8976173413286",
     "kernelVersion": "v1",
     "immutable": false,
     "modified": "2026-12-01T00:00:00Z",
@@ -27,7 +27,7 @@
   "profile": {
     "@context": "https://schema.org/",
     "@type": "Dataset",
-    "@id": "Q1000000000001",
+    "@id": "Q8976173413286",
     "name": "pathogen-card-example",
     "display_name": "Pathogen card: Examplevirus fictus (invented)",
     "description": "An invented pathogen card that only shows the format.",

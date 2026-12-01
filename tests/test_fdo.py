@@ -1,11 +1,12 @@
 import copy
+import hashlib
 import json
 from importlib import resources
 
 import pytest
 from jsonschema import Draft202012Validator, FormatChecker
 
-from episerve_specs import detect_spec, load_schema, schema_url, validate
+from episerve_specs import detect_spec, load_schema, pathogen_card_qid, schema_url, validate
 from episerve_specs.specs.fdo.checks import kind_of
 
 EXAMPLES = resources.files("episerve_specs.specs.fdo").joinpath("examples")
@@ -317,3 +318,52 @@ def test_other_additional_types_still_need_a_source(processed):
     del processed["provenance"]["prov:wasDerivedFrom"]
     processed["profile"]["additionalType"] = "pathogen"
     assert has(validate(processed), "provenance", "prov:wasDerivedFrom")
+
+
+# ── pathogen card identifiers ─────────────────────────────────────────────────
+
+def renamed(card, name, qid):
+    card["profile"]["name"] = name
+    for target in (card, card["kernel"], card["profile"]):
+        target["@id"] = qid
+    card["kernel"]["primaryIdentifier"] = qid
+    return card
+
+
+def test_the_card_qid_is_the_hash_of_its_name():
+    # the formula of the model and dataset QIDs: SHA-256 modulo 10^13, zero-padded to 13 digits
+    assert pathogen_card_qid("pathogen-card-influenza-a") == "Q0591625990785"
+    digest = int(hashlib.sha256(b"x").hexdigest(), 16)
+    assert pathogen_card_qid("x") == f"Q{digest % 10**13:013d}"
+
+
+@pytest.mark.parametrize("name", ["", "   ", None, 5])
+def test_a_card_qid_needs_a_name(name):
+    with pytest.raises(ValueError):
+        pathogen_card_qid(name)
+
+
+def test_a_card_with_a_matching_qid_is_valid(card):
+    assert validate(renamed(card, "pathogen-card-influenza-a", "Q0591625990785")).valid
+
+
+@pytest.mark.parametrize("name,qid", [
+    ("pathogen-card-influenza-a", "Q1796144224645"),
+    ("pathogen-card-influenza-b", "Q0591625990785"),
+    ("Pathogen-card-influenza-a", "Q0591625990785"),
+])
+def test_a_card_with_another_qid_is_an_error(card, name, qid):
+    result = validate(renamed(card, name, qid))
+    assert has(result, "@id", pathogen_card_qid(name)), errors(result)
+
+
+@pytest.mark.parametrize("name", [None, 5, [], "", "\ud800"])
+def test_a_broken_card_name_does_not_crash(card, name):
+    card["profile"]["name"] = name
+    validate(card, spec="fdo")
+
+
+def test_other_objects_keep_their_qids(raw, processed, run, benchmark):
+    for record in (raw, processed, run, benchmark):
+        record["profile"]["name"] = "something-else"
+        assert validate(record).valid
