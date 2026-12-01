@@ -3,9 +3,9 @@
 **Since** package 0.6.0 · **Status:** draft. The dataset downloader, model runner, and API server test the records they write against this spec. Draft validation rules may tighten within v1 after checking existing platform records and downstream tests.
 
 The metadata record (`<QID>.fdo.json`) of an object on the EPISERVE platform: a
-**raw dataset**, a **processed dataset**, a **model run** or a **benchmark**. The
-platform's writers (dataset downloader, model runner, benchmark designer) create
-it; the sync flow, the DOIP server, the lineage view and the catalog read it.
+**raw dataset**, a **processed dataset**, a **model run**, a **benchmark** or a
+**pathogen card**. The platform's writers (dataset downloader, model runner,
+benchmark designer) create it, and pathogen cards are written by hand; the sync flow, the DOIP server, the lineage view and the catalog read it.
 
 The schema is at `https://api.episerve.zib.de/schemas/fdo/v1.json`. Documents may name it in
 `conformsTo` using the schema URL, an object with that URL as `@id`, or a list
@@ -51,6 +51,7 @@ timestamps may include fractional seconds and UTC offsets.
 
 | Kind | Recognised by | `provenance` requires | Profile |
 |---|---|---|---|
+| pathogen card (since 0.8.0) | `profile.additionalType: pathogen-card` | `prov:generatedAtTime`, `prov:wasAttributedTo`; `prov:wasDerivedFrom` is optional | `license` (warning if missing). The `@id` has no `-raw` suffix, and one component is `components/pathogen-card.json` ([pathogen-card](../pathogen_card/README.md) spec) |
 | raw dataset | `@id` ends in `-raw` | `prov:generatedAtTime`, `prov:wasAttributedTo` | `url` (the source), `distribution`, `license`, `creditText`, `additionalType` (category) |
 | processed dataset | any other dataset | the same, and `prov:wasDerivedFrom`: `{"@id": <raw QID>, "prov:hadPrimarySource": <URL>}`, or a list of them for a dataset of several files | as raw |
 | model run | `prov:wasGeneratedBy` | `@id`, `@type: prov:Activity`, `prov:startedAtTime`, `prov:endedAtTime`, `prov:used` (the inputs, each with an `@id`), `prov:wasAssociatedWith` (the model image, with an `@id`) | `url` is the model image |
@@ -65,9 +66,10 @@ when present. Older benchmark provenance can name source objects by bare QID.
 ## Warnings
 
 A record is valid with these, but something is likely missing: a component without `mediaType`, several
-components with the same file name, a dataset without `license`, `url` or `distribution`, a benchmark that
-is not `immutable`.
+components with the same file name, a dataset without `license`, `url` or `distribution`, a pathogen card
+without `license`, a benchmark that is not `immutable`.
 
 ## Examples
 
-`examples/` holds one record of each kind, taken from the platform.
+`examples/` holds one record of each kind. The pathogen card record is invented;
+the others are taken from the platform.

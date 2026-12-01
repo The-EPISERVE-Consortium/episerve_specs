@@ -1,0 +1,41 @@
+{
+  "@context": [
+    "https://w3id.org/fdo/context/v1",
+    {
+      "schema": "https://schema.org/",
+      "prov": "http://www.w3.org/ns/prov#",
+      "fdo": "https://w3id.org/fdo/vocabulary/"
+    }
+  ],
+  "@id": "Q1000000000001",
+  "@type": "DigitalObject",
+  "kernel": {
+    "@id": "Q1000000000001",
+    "digitalObjectType": "https://schema.org/Dataset",
+    "primaryIdentifier": "Q1000000000001",
+    "kernelVersion": "v1",
+    "immutable": false,
+    "modified": "2026-12-01T00:00:00Z",
+    "fdo:hasComponent": [
+      {
+        "@id": "components/pathogen-card.json",
+        "componentId": "pathogen-card.json",
+        "mediaType": "application/json"
+      }
+    ]
+  },
+  "profile": {
+    "@context": "https://schema.org/",
+    "@type": "Dataset",
+    "@id": "Q1000000000001",
+    "name": "pathogen-card-example",
+    "display_name": "Pathogen card: Examplevirus fictus (invented)",
+    "description": "An invented pathogen card that only shows the format.",
+    "additionalType": "pathogen-card",
+    "license": "cc-zero"
+  },
+  "provenance": {
+    "prov:generatedAtTime": "2026-12-01T00:00:00Z",
+    "prov:wasAttributedTo": "EPISERVE Consortium"
+  }
+}

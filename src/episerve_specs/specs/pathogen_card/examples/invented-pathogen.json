@@ -1,0 +1,136 @@
+{
+  "conformsTo": "https://api.episerve.zib.de/schemas/pathogen-card/v1.json",
+  "card": {
+    "card_version": "0.1.0",
+    "status": "published"
+  },
+  "pathogen": {
+    "species": "Examplevirus fictus (invented)",
+    "short_name": "EXV",
+    "identifiers": {
+      "ncbi_taxon": "0",
+      "icd11": null
+    },
+    "family": null,
+    "genus": null
+  },
+  "diseases": [
+    {
+      "name": "Example fever (invented)"
+    }
+  ],
+  "subtypes": [
+    {
+      "id": "a",
+      "name": "Subtype A"
+    }
+  ],
+  "records": [
+    {
+      "id": "ev-0001",
+      "parameter": "incubation_period",
+      "unit": "days",
+      "subtype": "a",
+      "summary": {
+        "median": 2.7,
+        "quantiles": {
+          "5": 0.9,
+          "95": 5.1
+        },
+        "uncertainty": [
+          {
+            "statistic": "median",
+            "type": "confidence_interval",
+            "level": 95,
+            "limits": [
+              2.0,
+              3.5
+            ]
+          }
+        ]
+      },
+      "distribution": {
+        "family": "weibull",
+        "parameters": {
+          "shape": 2.36,
+          "scale": 3.18
+        },
+        "derivation": "reported"
+      },
+      "source": {
+        "doi": "10.0000/invented.1",
+        "year": 2020,
+        "title": "Invented study"
+      },
+      "origin": {
+        "type": "import",
+        "database": "example-database",
+        "version": "0000000",
+        "license": "CC0-1.0"
+      },
+      "review": "checked",
+      "method": {
+        "inference": "mle",
+        "censored": true,
+        "right_truncated": false
+      },
+      "context": {
+        "region": "Example region",
+        "start_date": "2020-01-01",
+        "end_date": "2020-03-31",
+        "sample_size": 100
+      },
+      "data_group": "invented-cohort-1"
+    },
+    {
+      "id": "ev-0002",
+      "parameter": "reproduction_number",
+      "reproduction_type": "basic",
+      "unit": "1",
+      "subtype": null,
+      "summary": {
+        "mean": 1.8,
+        "uncertainty": [
+          {
+            "statistic": "mean",
+            "type": "credible_interval",
+            "level": 95,
+            "limits": [
+              1.5,
+              2.2
+            ]
+          }
+        ]
+      },
+      "source": {
+        "url": "https://example.org/invented-report"
+      },
+      "origin": {
+        "type": "manual"
+      },
+      "review": "checked",
+      "context": {
+        "country": "Exampleland",
+        "start_date": "2020-01-01",
+        "sample_size": 500
+      }
+    },
+    {
+      "id": "ev-0003",
+      "parameter": "serial_interval",
+      "unit": "days",
+      "summary": {
+        "mean": 4.0
+      },
+      "source": {
+        "doi": "10.0000/invented.2"
+      },
+      "origin": {
+        "type": "manual"
+      },
+      "review": "unchecked",
+      "excluded_reason": "Invented case: the source does not say what the number is."
+    }
+  ],
+  "notes": "All values are invented and only show the format."
+}

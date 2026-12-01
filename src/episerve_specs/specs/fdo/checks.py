@@ -28,12 +28,14 @@ def detect(document) -> str | None:
 
 
 def kind_of(fdo: dict) -> str:
-    """``run``, ``benchmark``, ``raw`` or ``processed``: what the object is, from what it carries."""
+    """``run``, ``benchmark``, ``card``, ``raw`` or ``processed``: what the object is, from what it carries."""
     if "prov:wasGeneratedBy" in fdo or _dict(fdo.get("provenance")).get("@type") == "prov:Activity":
         return "run"
     profile = _dict(fdo.get("profile"))
     if profile.get("additionalType") == "benchmarks" or "episerveBenchmark" in profile:
         return "benchmark"
+    if profile.get("additionalType") == "pathogen-card":
+        return "card"
     return "raw" if str(fdo.get("@id", "")).endswith("-raw") else "processed"
 
 
@@ -86,6 +88,8 @@ def _profile(fdo: dict, kind: str) -> list[Issue]:
             issues.append(Issue("warning", "profile/url", "missing; the source of the data is not recorded"))
         if not _list(profile.get("distribution")):
             issues.append(Issue("warning", "profile/distribution", "missing; the download location is not recorded"))
+    if kind == "card" and not profile.get("license"):
+        issues.append(Issue("warning", "profile/license", "missing; the catalog shows the pathogen card without a licence"))
     if kind == "run" and not profile.get("url"):
         issues.append(Issue("warning", "profile/url", "missing; the model image is not recorded"))
     return issues

@@ -10,7 +10,8 @@ from episerve_specs.specs.fdo.checks import kind_of
 
 EXAMPLES = resources.files("episerve_specs.specs.fdo").joinpath("examples")
 NAMES = sorted(p.name for p in EXAMPLES.iterdir() if p.name.endswith(".json"))
-KINDS = {"raw-dataset.json": "raw", "processed-dataset.json": "processed", "model-run.json": "run", "benchmark.json": "benchmark"}
+KINDS = {"raw-dataset.json": "raw", "processed-dataset.json": "processed", "model-run.json": "run", "benchmark.json": "benchmark",
+         "pathogen-card.json": "card"}
 
 
 def load(name):
@@ -263,3 +264,56 @@ def test_a_finalized_benchmark_should_be_immutable(benchmark):
 def test_checks_cope_with_malformed_documents():
     for doc in ({"@type": "DigitalObject", "kernel": []}, {"@type": "DigitalObject", "kernel": {}, "provenance": 3, "profile": "x"}):
         assert validate(doc, spec="fdo").errors
+
+
+# ── pathogen card ─────────────────────────────────────────────────────────────
+
+@pytest.fixture
+def card():
+    return copy.deepcopy(load("pathogen-card.json"))
+
+
+def test_a_card_needs_no_source_object(card):
+    assert "prov:wasDerivedFrom" not in card["provenance"]
+    assert validate(card).valid
+
+
+def test_a_card_may_name_a_source_object(card):
+    card["provenance"]["prov:wasDerivedFrom"] = {"@id": "Q1234567890123"}
+    assert validate(card).valid
+
+
+@pytest.mark.parametrize("key", ["prov:generatedAtTime", "prov:wasAttributedTo"])
+def test_a_card_needs_generation_provenance(card, key):
+    del card["provenance"][key]
+    assert has(validate(card), "provenance", key)
+
+
+@pytest.mark.parametrize("change", [
+    {"@id": "components/other.json"}, {"componentId": "other.json"},
+])
+def test_a_card_needs_its_component(card, change):
+    card["kernel"]["fdo:hasComponent"][0].update(change)
+    result = validate(card)
+    assert any(i.path == "kernel/fdo:hasComponent" for i in result.errors), errors(result)
+
+
+def test_a_card_id_has_no_raw_suffix(card):
+    for target in (card, card["kernel"], card["profile"]):
+        target["@id"] = "Q1234567890123-raw"
+    card["kernel"]["primaryIdentifier"] = "Q1234567890123-raw"
+    result = validate(card)
+    assert any(i.path == "@id" for i in result.errors), errors(result)
+
+
+def test_a_card_without_licence_warns(card):
+    del card["profile"]["license"]
+    result = validate(card)
+    assert result.valid
+    assert has(result, "profile/license", "missing", "warning")
+
+
+def test_other_additional_types_still_need_a_source(processed):
+    del processed["provenance"]["prov:wasDerivedFrom"]
+    processed["profile"]["additionalType"] = "pathogen"
+    assert has(validate(processed), "provenance", "prov:wasDerivedFrom")
