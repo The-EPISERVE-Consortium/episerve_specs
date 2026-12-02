@@ -15,14 +15,19 @@ _DELAYS = (
     "incubation_period", "latent_period", "infectious_period", "generation_time", "serial_interval",
     "onset_to_hospitalisation", "onset_to_death", "onset_to_discharge", "onset_to_ventilation",
     "hospitalisation_to_death", "hospitalisation_to_discharge", "notification_to_death",
-    "notification_to_discharge",
+    "notification_to_discharge", "hospitalisation_to_icu", "icu_length_of_stay", "ventilation_duration",
+    "hospital_length_of_stay",
+)
+# Risks and proportions: a share of a group, given as 1 (0 to 1) or % (0 to 100).
+RISKS = (
+    "case_fatality_risk", "hospitalisation_risk", "icu_risk", "ventilation_risk", "hospital_fatality_risk",
+    "icu_fatality_risk", "ventilation_fatality_risk", "presymptomatic_transmission_proportion",
 )
 # The parameters of version 1 and the units each allows; the schema lists the same names.
 PARAMETER_UNITS = {name: ("days",) for name in _DELAYS} | {
     "reproduction_number": ("1",),
     "offspring_distribution": ("1",),
-    "case_fatality_risk": ("1", "%"),
-}
+} | {name: ("1", "%") for name in RISKS}
 # The parameters of each distribution family, and those that must be positive.
 FAMILIES = {
     "lnorm": ("meanlog", "sdlog"),
@@ -72,7 +77,7 @@ def check_v1(card: dict) -> list[Issue]:
     issues = _unique_ids(records) + _unique_ids(subtypes) + _publishing(card, records)
     declared = {s["id"] for _, s in subtypes if isinstance(s.get("id"), str)}
     for path, record in records:
-        for check in (_unit, _numbers, _has_value, _source, _origin, _reproduction_type, _distribution, _dates):
+        for check in (_unit, _numbers, _has_value, _source, _origin, _reproduction_type, _distribution, _dates, _ages):
             issues += check(path, record)
         subtype = record.get("subtype")
         if isinstance(subtype, str) and subtype not in declared:
@@ -140,10 +145,10 @@ def _located_values(path: str, record: dict):
 
 
 def _numbers(path: str, record: dict) -> list[Issue]:
-    """Every number is finite, a case fatality risk is in range, and nothing is reversed."""
+    """Every number is finite, a risk is in range, and nothing is reversed."""
     issues = []
     top = None
-    if record.get("parameter") == "case_fatality_risk":
+    if record.get("parameter") in RISKS:
         top = {"1": 1, "%": 100}.get(_text(record.get("unit")))
     for where, value, of_the_quantity in _located_values(path, record):
         if not _is_number(value):
@@ -152,7 +157,7 @@ def _numbers(path: str, record: dict) -> list[Issue]:
         if number is None:
             issues.append(_error(where, "must be a finite number"))
         elif top and of_the_quantity and not 0 <= number <= top:
-            issues.append(_error(where, f"a case fatality risk lies between 0 and {top}"))
+            issues.append(_error(where, f"a risk or proportion lies between 0 and {top}"))
 
     summary = _dict(record.get("summary"))
     quantiles = []
@@ -267,6 +272,14 @@ def _dates(path: str, record: dict) -> list[Issue]:
     if start <= end:
         return []
     return [_error(f"{path}/context/end_date", "is before the start_date")]
+
+
+def _ages(path: str, record: dict) -> list[Issue]:
+    context = _dict(record.get("context"))
+    lower, upper = _finite(context.get("age_min")), _finite(context.get("age_max"))
+    if lower is None or upper is None or lower <= upper:
+        return []
+    return [_error(f"{path}/context/age_max", f"is below the age_min {context.get('age_min')}")]
 
 
 def _missing_context(path: str, record: dict) -> list[Issue]:

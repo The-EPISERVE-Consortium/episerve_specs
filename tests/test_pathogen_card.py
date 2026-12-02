@@ -5,7 +5,7 @@ from importlib import resources
 import pytest
 
 from episerve_specs import available_specs, load_schema, schema_url, validate
-from episerve_specs.specs.pathogen_card import FAMILIES, PARAMETER_UNITS
+from episerve_specs.specs.pathogen_card import FAMILIES, PARAMETER_UNITS, RISKS
 
 URL = schema_url("pathogen-card", "1")
 
@@ -13,7 +13,8 @@ DAYS = [
     "incubation_period", "latent_period", "infectious_period", "generation_time", "serial_interval",
     "onset_to_hospitalisation", "onset_to_death", "onset_to_discharge", "onset_to_ventilation",
     "hospitalisation_to_death", "hospitalisation_to_discharge", "notification_to_death",
-    "notification_to_discharge",
+    "notification_to_discharge", "hospitalisation_to_icu", "icu_length_of_stay", "ventilation_duration",
+    "hospital_length_of_stay",
 ]
 
 
@@ -88,7 +89,7 @@ def test_optional_fields_may_be_null():
     r = record(subtype=None, data_group=None, excluded_reason=None, notes=None, method=None,
                reproduction_type=None)
     r["summary"].update(mean=None, sd=None, dispersion=None, range=None)
-    r["context"].update(country=None, age=None)
+    r["context"].update(country=None, age=None, age_min=None, age_max=None, sex=None, population=None)
     r["source"].update(url=None, year=None, title=None)
     r["origin"].update(database=None, version=None, record_id=None, license=None)
     assert_clean(card(r, diseases=None, notes=None))
@@ -210,6 +211,21 @@ def test_case_fatality_risk_range(unit, good, bad):
     assert_issue(card(ratio("case_fatality_risk", unit, bad)), "records/0/summary/median", "between 0 and")
 
 
+def test_the_risks():
+    assert set(RISKS) == {
+        "case_fatality_risk", "hospitalisation_risk", "icu_risk", "ventilation_risk", "hospital_fatality_risk",
+        "icu_fatality_risk", "ventilation_fatality_risk", "presymptomatic_transmission_proportion",
+    }
+
+
+@pytest.mark.parametrize("parameter", sorted(RISKS))
+@pytest.mark.parametrize("unit,good,bad", [("1", 0.4, 1.2), ("%", 40, 120)])
+def test_every_risk_is_a_share(parameter, unit, good, bad):
+    assert_clean(card(ratio(parameter, unit, good)))
+    assert_issue(card(ratio(parameter, unit, bad)), "records/0/summary/median", "between 0 and")
+    assert_issue(card(ratio(parameter, "days", good)), "records/0/unit", "'%'")
+
+
 @pytest.mark.parametrize("summary,path", [
     ({"mean": 2}, "records/0/summary/mean"),
     ({"quantiles": {"95": 2}}, "records/0/summary/quantiles/95"),
@@ -262,6 +278,35 @@ def test_reversed_parameter_interval():
     r = record()
     r["distribution"]["parameter_uncertainty"] = [{"parameter": "shape", "limits": [3, 1]}]
     assert_issue(card(r), "records/0/distribution/parameter_uncertainty/0/limits", "lower")
+
+
+def group(**context):
+    r = record()
+    r["context"].update(context)
+    return r
+
+
+@pytest.mark.parametrize("context", [
+    {"age_min": 60, "age_max": 79}, {"age_min": 80, "age_max": None}, {"age_min": 0, "age_max": 4.5},
+    {"age_min": 5, "age_max": 5}, {"sex": "female"}, {"sex": "male"},
+    *({"population": p} for p in ["icu", "no_icu", "ventilated", "not_ventilated", "died", "survived"]),
+])
+def test_groups_of_people(context):
+    assert_clean(card(group(**context)))
+
+
+@pytest.mark.parametrize("context,path", [
+    ({"age_min": -1}, "records/0/context/age_min"),
+    ({"age_max": "80+"}, "records/0/context/age_max"),
+    ({"sex": "f"}, "records/0/context/sex"),
+    ({"population": "hospitalised"}, "records/0/context/population"),
+])
+def test_bad_groups_are_errors(context, path):
+    assert path in [p for p, _ in messages(validate(card(group(**context))))]
+
+
+def test_reversed_ages():
+    assert_issue(card(group(age_min=80, age_max=60)), "records/0/context/age_max", "below the age_min")
 
 
 def test_reversed_dates():

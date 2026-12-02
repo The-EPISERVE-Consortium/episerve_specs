@@ -40,7 +40,7 @@ that typos do not pass unnoticed.
 | `subtype` | the `id` of a declared subtype | no |
 | `reproduction_type` | `basic`, `effective` or `mixed` (basic and effective values taken together) | for `reproduction_number` only |
 | `method` | `study_type`, `inference`, `censored`, `right_truncated`, `phase_bias_adjusted`, `discretised`, `transmission_mode` | no |
-| `context` | `country`, `region`, `start_date`, `end_date`, `age`, `sample_size` | no |
+| `context` | `country`, `region`, `start_date`, `end_date`, `age`, `age_min`, `age_max`, `sex`, `population`, `sample_size` | no |
 | `data_group` | the same value marks estimates from the same data | no |
 | `excluded_reason` | why the record must not be used | no |
 | `notes` | free text | no |
@@ -55,6 +55,13 @@ that typos do not pass unnoticed.
   `type` (`confidence_interval`, `credible_interval`).
   `distribution.parameter_uncertainty` is the same with `parameter` in place of
   `statistic`.
+- `context` says which group of people a record describes. `age` is the age as the
+  source words it; `age_min` and `age_max` give the age group in years (both
+  inclusive, `age_max` empty for an open group such as 80+). `sex` (`female`,
+  `male`) and `population` (`icu`, `no_icu`, `ventilated`, `not_ventilated`,
+  `died`, `survived`) are set when the record covers only that group, for example
+  the length of stay of patients treated in intensive care. A table by age group
+  becomes one record per row, joined by the same `data_group`.
 - `distribution.derivation` says how the parameters were obtained: `reported` by
   the source, `converted` exactly, `approximated` (e.g. by moments) or `fitted`
   (e.g. to quantiles).
@@ -66,8 +73,35 @@ that typos do not pass unnoticed.
 | `incubation_period`, `latent_period`, `infectious_period`, `generation_time`, `serial_interval` | `days` |
 | `onset_to_hospitalisation`, `onset_to_death`, `onset_to_discharge`, `onset_to_ventilation` | `days` |
 | `hospitalisation_to_death`, `hospitalisation_to_discharge`, `notification_to_death`, `notification_to_discharge` | `days` |
+| `hospitalisation_to_icu`, `icu_length_of_stay`, `ventilation_duration`, `hospital_length_of_stay` | `days` |
 | `reproduction_number`, `offspring_distribution` | `1` |
-| `case_fatality_risk` | `1` (0 to 1) or `%` (0 to 100) |
+| risks and proportions (below) | `1` (0 to 1) or `%` (0 to 100) |
+
+`hospitalisation_to_icu` runs from admission to the start of intensive care;
+`icu_length_of_stay` and `ventilation_duration` are the time in intensive care and
+on a ventilator. `hospital_length_of_stay` is the time in hospital whatever the
+outcome; `hospitalisation_to_discharge` and `hospitalisation_to_death` count only
+those discharged or those who died.
+
+A risk is the share of a group that reaches the next state. The group (the
+denominator) is part of the definition:
+
+| `parameter` | Share of ... | that ... |
+|---|---|---|
+| `case_fatality_risk` | cases | died |
+| `hospitalisation_risk` | cases | were admitted to hospital |
+| `icu_risk` | hospitalised patients | were treated in intensive care |
+| `ventilation_risk` | hospitalised patients | were ventilated |
+| `hospital_fatality_risk` | hospitalised patients | died in hospital |
+| `icu_fatality_risk` | patients in intensive care | died |
+| `ventilation_fatality_risk` | ventilated patients | died |
+| `presymptomatic_transmission_proportion` | transmissions | happened before the infector had symptoms |
+
+Delays and risks together describe the transitions between disease states, e.g.
+for a compartment model: `onset_to_hospitalisation` with `hospitalisation_risk`,
+`hospitalisation_to_icu` with `icu_risk`. Say in `notes` how the source counts its
+cases (notified, symptomatic, or a narrower group such as patients with severe
+respiratory infection) and whether outcomes were still open (censored).
 
 | `family` | Parameters |
 |---|---|
@@ -88,8 +122,8 @@ Beyond the schema (types, allowed values, unknown keys):
 - no value in `summary` or `distribution.parameters`
 - a source without `doi` and `url`; an import without `database` and `version`
 - `reproduction_type` missing, or given for another parameter
-- numbers that are not finite; decreasing quantiles; reversed limits, ranges or
-  dates; a case fatality risk out of range
+- numbers that are not finite; decreasing quantiles; reversed limits, ranges,
+  dates or ages; a risk or proportion out of range
 - missing, unknown or non-positive distribution parameters; parameters without
   `derivation`; `nbinom` for another parameter than the offspring distribution
 - a `published` card with a record that is neither `checked` nor excluded, or with

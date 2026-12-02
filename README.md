@@ -15,7 +15,7 @@ The [EPISERVE specs playbook](https://github.com/The-EPISERVE-Consortium/episerv
 Requires Python 3.10 or newer.
 
 ```bash
-pip install "episerve-specs @ https://github.com/The-EPISERVE-Consortium/episerve_specs/archive/refs/tags/v0.10.0.tar.gz"
+pip install "episerve-specs @ https://github.com/The-EPISERVE-Consortium/episerve_specs/archive/refs/tags/v0.11.0.tar.gz"
 episerve-validate fdo.json
 episerve-validate --spec model-card fdo.json
 ```

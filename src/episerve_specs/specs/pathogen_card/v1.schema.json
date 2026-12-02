@@ -196,11 +196,22 @@
             "hospitalisation_to_discharge",
             "notification_to_death",
             "notification_to_discharge",
+            "hospitalisation_to_icu",
+            "icu_length_of_stay",
+            "ventilation_duration",
+            "hospital_length_of_stay",
             "reproduction_number",
             "offspring_distribution",
-            "case_fatality_risk"
+            "case_fatality_risk",
+            "hospitalisation_risk",
+            "icu_risk",
+            "ventilation_risk",
+            "hospital_fatality_risk",
+            "icu_fatality_risk",
+            "ventilation_fatality_risk",
+            "presymptomatic_transmission_proportion"
           ],
-          "description": "The epidemiological parameter."
+          "description": "The epidemiological parameter. The README defines each one, including the denominator of every risk."
         },
         "unit": {
           "enum": [
@@ -208,7 +219,7 @@
             "1",
             "%"
           ],
-          "description": "days for delays and periods; 1 for ratios; 1 or % for a case fatality risk."
+          "description": "days for delays and periods; 1 for ratios; 1 (0 to 1) or % (0 to 100) for a risk or proportion."
         },
         "subtype": {
           "type": [
@@ -618,7 +629,7 @@
         "object",
         "null"
       ],
-      "description": "Where and when the data were collected.",
+      "description": "Where and when the data were collected, and which group of people the record describes.",
       "additionalProperties": false,
       "properties": {
         "country": {
@@ -652,7 +663,43 @@
             "string",
             "null"
           ],
-          "description": "Age of the studied population."
+          "description": "Age of the studied population, as the source gives it."
+        },
+        "age_min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Lowest age in years of the age group the record describes."
+        },
+        "age_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Highest age in years of the age group, inclusive; null for an open group such as 80+."
+        },
+        "sex": {
+          "enum": [
+            "female",
+            "male",
+            null
+          ],
+          "description": "Set when the record describes only one sex."
+        },
+        "population": {
+          "enum": [
+            "icu",
+            "no_icu",
+            "ventilated",
+            "not_ventilated",
+            "died",
+            "survived",
+            null
+          ],
+          "description": "Set when the record describes only one clinical group, e.g. the length of stay of patients treated in intensive care."
         },
         "sample_size": {
           "type": [
