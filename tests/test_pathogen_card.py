@@ -5,7 +5,8 @@ from importlib import resources
 import pytest
 
 from episerve_specs import available_specs, load_schema, schema_url, validate
-from episerve_specs.specs.pathogen_card import FAMILIES, PARAMETER_UNITS, RISKS
+from episerve_specs import PATHOGEN_CARD_CATEGORIES, parameter_category
+from episerve_specs.specs.pathogen_card import FAMILIES, PARAMETER_CATEGORY, PARAMETER_UNITS, RISKS
 
 URL = schema_url("pathogen-card", "1")
 
@@ -487,7 +488,7 @@ def test_malformed_input_never_crashes():
     full["distribution"]["parameter_uncertainty"] = [{"parameter": "shape", "limits": [1, 3]}]
     cfr = ratio("case_fatality_risk", "%", 5, id="ev-0002")
     lnorm = distributed("lnorm", {"meanlog": 1, "sdlog": 1})
-    lnorm.update(id="ev-0003")
+    lnorm.update(id="ev-0003", superseded_by="ev-0001")
     lnorm["summary"].update(mean=1, median=1)
     doc = card(full, cfr, lnorm, diseases=[{"name": "d"}])
     for path in list(paths(doc)):
@@ -527,3 +528,97 @@ def test_schema_and_checks_list_the_same_vocabulary():
     properties = load_schema("pathogen-card", "1")["$defs"]
     assert set(properties["record"]["properties"]["parameter"]["enum"]) == set(PARAMETER_UNITS)
     assert set(properties["distribution"]["properties"]["family"]["enum"]) == set(FAMILIES)
+
+
+# ── categories ────────────────────────────────────────────────────────────────
+
+def test_every_parameter_has_exactly_one_category():
+    names = [name for _, _, _, parameters in PATHOGEN_CARD_CATEGORIES for name in parameters]
+    assert len(names) == len(set(names))
+    assert set(names) == set(PARAMETER_UNITS) == set(PARAMETER_CATEGORY)
+
+
+def test_category_of_a_parameter():
+    assert [c[0] for c in PATHOGEN_CARD_CATEGORIES] == ["transmission", "infection_course", "clinical_course", "severity"]
+    assert parameter_category("serial_interval") == "transmission"
+    assert parameter_category("incubation_period") == "infection_course"
+    assert parameter_category("icu_length_of_stay") == "clinical_course"
+    assert parameter_category("icu_risk") == "severity"
+    assert parameter_category("presymptomatic_transmission_proportion") == "transmission"
+    assert parameter_category("no_such_parameter") is None
+
+
+# ── superseded records ────────────────────────────────────────────────────────
+
+def test_a_superseded_record_may_stay_unchecked_and_raises_no_warnings():
+    old = record(id="ev-0002", review="unchecked", context=None, superseded_by="ev-0001")
+    assert_clean(card(record(), old))
+
+
+@pytest.mark.parametrize("target,text", [
+    ("ev-0002", "itself"),
+    ("ev-0009", "not a record"),
+])
+def test_superseded_by_names_another_record(target, text):
+    assert_issue(card(record(), record(id="ev-0002", superseded_by=target), status="draft"),
+                 "records/1/superseded_by", text)
+
+
+def test_superseded_by_names_a_used_record_of_the_same_parameter():
+    excluded = record(id="ev-0003", excluded_reason="ambiguous")
+    assert_issue(card(record(), excluded, record(id="ev-0002", superseded_by="ev-0003"), status="draft"),
+                 "records/2/superseded_by", "itself excluded or superseded")
+    other = record(id="ev-0003", parameter="latent_period")
+    assert_issue(card(record(), other, record(id="ev-0002", superseded_by="ev-0003"), status="draft"),
+                 "records/2/superseded_by", "latent_period")
+
+
+def test_a_record_is_not_excluded_and_superseded():
+    assert_issue(card(record(), record(id="ev-0002", superseded_by="ev-0001", excluded_reason="x"), status="draft"),
+                 "records/1/superseded_by", "not both")
+
+
+def test_a_published_card_needs_a_record_that_is_not_superseded():
+    a = record(excluded_reason="ambiguous")
+    b = record(id="ev-0002", superseded_by="ev-0001")
+    result = validate(card(a, b), spec="pathogen-card")
+    assert ("card/status", "every record is excluded or superseded; a published card needs a usable one") in messages(result)
+
+
+# ── probable repeats ──────────────────────────────────────────────────────────
+
+def test_the_same_estimate_from_the_same_source_warns():
+    assert_issue(card(record(), record(id="ev-0002")), "records/1", "repeats ev-0001", "warning")
+
+
+def test_the_same_estimate_from_another_source_with_the_same_data_warns():
+    first, other = record(), record(id="ev-0002", source={"doi": "10.0000/other"})
+    for r in (first, other):
+        r["context"]["country"] = "Germany"
+    assert_issue(card(first, other), "records/1", "may report the same data as ev-0001", "warning")
+
+
+@pytest.mark.parametrize("change", [
+    {"data_group": "same-data"},                                # already joined
+    {"superseded_by": "ev-0001"},                               # resolved
+    {"context": {"country": "France", "start_date": "2020-01-01", "end_date": "2020-02-01", "sample_size": 1,
+                 "region": "x"}},                               # another country
+    {"subtype": "sub-a"},                                       # another subtype
+    {"summary": {"median": 3.1, "uncertainty": [{"statistic": "median", "limits": [2, 4]}]}},  # another value
+])
+def test_estimates_that_differ_or_are_resolved_do_not_warn(change):
+    first = record(data_group="same-data")
+    first["context"]["country"] = "Germany"
+    other = record(id="ev-0002", source={"doi": "10.0000/other"}, distribution=None)
+    other["context"]["country"] = "Germany"
+    other.update(change)
+    result = validate(card(first, other, status="draft"), spec="pathogen-card")
+    assert not [m for p, m in messages(result, "warning") if "ev-0001" in m], [str(i) for i in result.issues]
+
+
+def test_age_groups_of_one_table_do_not_warn():
+    young = record(data_group="table-1")
+    young["context"].update(age_min=0, age_max=59)
+    old = record(id="ev-0002", data_group="table-1")
+    old["context"].update(age_min=60)
+    assert_clean(card(young, old))

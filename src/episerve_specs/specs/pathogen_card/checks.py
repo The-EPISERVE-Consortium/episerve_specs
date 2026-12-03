@@ -28,6 +28,37 @@ PARAMETER_UNITS = {name: ("days",) for name in _DELAYS} | {
     "reproduction_number": ("1",),
     "offspring_distribution": ("1",),
 } | {name: ("1", "%") for name in RISKS}
+# The categories of the parameters, in display order: (id, label, grEPI parameter_class, parameters).
+# They follow the classes of the WHO grEPI database; its "Delays" are split into the course of the
+# infection and the clinical course (care pathway). The category follows from the parameter, so a
+# record does not store it.
+CATEGORIES = (
+    ("transmission", "Transmission", "Transmissibility", (
+        "reproduction_number", "offspring_distribution", "generation_time", "serial_interval",
+        "presymptomatic_transmission_proportion",
+    )),
+    ("infection_course", "Course of infection", "Delays", (
+        "incubation_period", "latent_period", "infectious_period",
+    )),
+    ("clinical_course", "Clinical course", "Delays", (
+        "onset_to_hospitalisation", "onset_to_ventilation", "onset_to_death", "onset_to_discharge",
+        "notification_to_death", "notification_to_discharge", "hospitalisation_to_icu",
+        "hospitalisation_to_death", "hospitalisation_to_discharge", "hospital_length_of_stay",
+        "icu_length_of_stay", "ventilation_duration",
+    )),
+    ("severity", "Severity", "Severity", (
+        "hospitalisation_risk", "icu_risk", "ventilation_risk", "case_fatality_risk", "hospital_fatality_risk",
+        "icu_fatality_risk", "ventilation_fatality_risk",
+    )),
+)
+PARAMETER_CATEGORY = {name: category for category, _, _, names in CATEGORIES for name in names}
+
+
+def parameter_category(parameter: str) -> str | None:
+    """The id of the category of a parameter (e.g. ``severity``), or None for an unknown parameter."""
+    return PARAMETER_CATEGORY.get(parameter)
+
+
 # The parameters of each distribution family, and those that must be positive.
 FAMILIES = {
     "lnorm": ("meanlog", "sdlog"),
@@ -82,9 +113,9 @@ def check_v1(card: dict) -> list[Issue]:
         subtype = record.get("subtype")
         if isinstance(subtype, str) and subtype not in declared:
             issues.append(_error(f"{path}/subtype", f"{subtype!r} is not declared in subtypes"))
-        if not _excluded(record):
+        if not _set_aside(record):
             issues += _missing_context(path, record) + _agreement(path, record)
-    return issues
+    return issues + _superseded(records) + _repeats(records)
 
 
 def _unique_ids(items: list) -> list[Issue]:
@@ -103,16 +134,21 @@ def _excluded(record: dict) -> bool:
     return bool(_text(record.get("excluded_reason")))
 
 
+def _set_aside(record: dict) -> bool:
+    """Excluded or superseded: the record stays in the card but is not used."""
+    return _excluded(record) or bool(_text(record.get("superseded_by")))
+
+
 def _publishing(card: dict, records: list) -> list[Issue]:
     if _dict(card.get("card")).get("status") != "published":
         return []
     issues = [
         _error(f"{path}/review", "a published card holds only checked records; check this one or give an excluded_reason")
         for path, record in records
-        if record.get("review") != "checked" and not _excluded(record)
+        if record.get("review") != "checked" and not _set_aside(record)
     ]
-    if records and all(_excluded(record) for _, record in records):
-        issues.append(_error("card/status", "every record is excluded; a published card needs a usable one"))
+    if records and all(_set_aside(record) for _, record in records):
+        issues.append(_error("card/status", "every record is excluded or superseded; a published card needs a usable one"))
     return issues
 
 
@@ -280,6 +316,102 @@ def _ages(path: str, record: dict) -> list[Issue]:
     if lower is None or upper is None or lower <= upper:
         return []
     return [_error(f"{path}/context/age_max", f"is below the age_min {context.get('age_min')}")]
+
+
+def _superseded(records: list) -> list[Issue]:
+    """``superseded_by`` names another usable record of the same parameter."""
+    by_id = {r.get("id"): r for _, r in records if isinstance(r.get("id"), str)}
+    issues = []
+    for path, record in records:
+        target_id = record.get("superseded_by")
+        if not isinstance(target_id, str) or not target_id.strip():
+            continue
+        where = f"{path}/superseded_by"
+        target = by_id.get(target_id)
+        if target_id == record.get("id"):
+            issues.append(_error(where, "a record cannot supersede itself"))
+        elif target is None:
+            issues.append(_error(where, f"{target_id!r} is not a record of this card"))
+        elif _set_aside(target):
+            issues.append(_error(where, f"{target_id} is itself excluded or superseded; name the record that is used"))
+        elif target.get("parameter") != record.get("parameter"):
+            issues.append(_error(where, f"{target_id} is about {target.get('parameter')}, not {record.get('parameter')}"))
+        if _excluded(record):
+            issues.append(_error(where, "a record is either excluded or superseded, not both"))
+    return issues
+
+
+# What says which estimate a record is: the same values for the same group of people.
+_GROUP_KEYS = ("age_min", "age_max", "sex", "population")
+
+
+def _source_key(record: dict) -> str:
+    source = _dict(record.get("source"))
+    return (_text(source.get("doi")) or _text(source.get("url"))).lower()
+
+
+def _main_value(record: dict):
+    summary = _dict(record.get("summary"))
+    for key in ("median", "mean"):
+        number = _finite(summary.get(key))
+        if number is not None:
+            return key, number
+    return None
+
+
+def _same_estimate(a: dict, b: dict) -> bool:
+    """Same parameter, subtype, group of people and main value."""
+    ca, cb = _dict(a.get("context")), _dict(b.get("context"))
+    return (
+        a.get("parameter") == b.get("parameter")
+        and a.get("subtype") == b.get("subtype")
+        and a.get("reproduction_type") == b.get("reproduction_type")
+        and all(ca.get(k) == cb.get(k) for k in _GROUP_KEYS)
+        and _main_value(a) is not None
+        and _main_value(a) == _main_value(b)
+    )
+
+
+def _overlap(a: dict, b: dict) -> bool:
+    """Same country and overlapping study periods (both must be known)."""
+    ca, cb = _dict(a.get("context")), _dict(b.get("context"))
+    country = _text(ca.get("country"))
+    if not country or country != _text(cb.get("country")):
+        return False
+    try:
+        start_a, end_a = date.fromisoformat(ca["start_date"]), date.fromisoformat(ca["end_date"])
+        start_b, end_b = date.fromisoformat(cb["start_date"]), date.fromisoformat(cb["end_date"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return start_a <= end_b and start_b <= end_a
+
+
+def _repeats(records: list) -> list[Issue]:
+    """Warn about records that probably repeat another one, so that someone decides about them.
+
+    - the same estimate from the same source (copied twice, or imported and extracted by hand);
+    - the same estimate from another source with data of the same country and time (e.g. a preprint
+      and its journal paper, or an interim and a final report), unless a data_group already joins them.
+    The warning goes on the later record; a repeat is resolved with ``superseded_by`` (or
+    ``excluded_reason``), or, for estimates that only share data, with the same ``data_group``.
+    """
+    usable = [(p, r) for p, r in records if not _set_aside(r)]
+    issues = []
+    for index, (path, record) in enumerate(usable):
+        for _, earlier in usable[:index]:
+            if not _same_estimate(earlier, record):
+                continue
+            same_group = _text(record.get("data_group")) and record.get("data_group") == earlier.get("data_group")
+            if _source_key(record) and _source_key(record) == _source_key(earlier):
+                message = "repeats {} (same source and value); set superseded_by or excluded_reason on one of them"
+            elif not same_group and _overlap(earlier, record):
+                message = ("may report the same data as {} (same value, country and time); if so, set superseded_by "
+                           "on the older one, if they only share data, give both the same data_group")
+            else:
+                continue
+            issues.append(Issue("warning", path, message.format(earlier.get("id"))))
+            break
+    return issues
 
 
 def _missing_context(path: str, record: dict) -> list[Issue]:

@@ -277,6 +277,14 @@
           "description": "Set when the record must not be used, with the reason.",
           "pattern": "\\S"
         },
+        "superseded_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The id of a record of this card that reports the same estimate from the same data, e.g. the final publication of a preprint. A superseded record stays in the card but is not used.",
+          "pattern": "\\S"
+        },
         "notes": {
           "type": [
             "string",

@@ -43,6 +43,7 @@ that typos do not pass unnoticed.
 | `context` | `country`, `region`, `start_date`, `end_date`, `age`, `age_min`, `age_max`, `sex`, `population`, `sample_size` | no |
 | `data_group` | the same value marks estimates from the same data | no |
 | `excluded_reason` | why the record must not be used | no |
+| `superseded_by` | the `id` of the record that replaces this one (since 0.12.0) | no |
 | `notes` | free text | no |
 
 - `origin.type` is `import` for a record copied from a database, also by hand
@@ -62,6 +63,14 @@ that typos do not pass unnoticed.
   `died`, `survived`) are set when the record covers only that group, for example
   the length of stay of patients treated in intensive care. A table by age group
   becomes one record per row, joined by the same `data_group`.
+- `superseded_by` marks a record that reports the same estimate from the same data
+  as another record of the card, e.g. a preprint and its journal paper, an interim
+  and a final report, or an import and a manual copy of the same publication. It
+  names the record that is used. A superseded record stays in the card (model runs
+  refer to record ids) but, like an excluded one, is not used, need not be checked
+  and raises no warnings. Records are never deleted. Estimates that only share data
+  (e.g. one study's results by age group) are not repeats: give them the same
+  `data_group`.
 - `distribution.derivation` says how the parameters were obtained: `reported` by
   the source, `converted` exactly, `approximated` (e.g. by moments) or `fitted`
   (e.g. to quantiles).
@@ -103,6 +112,22 @@ for a compartment model: `onset_to_hospitalisation` with `hospitalisation_risk`,
 cases (notified, symptomatic, or a narrower group such as patients with severe
 respiratory infection) and whether outcomes were still open (censored).
 
+### Categories
+
+Each parameter belongs to one category. The category follows from the parameter,
+so a record does not store it; `parameter_category(name)` and
+`PATHOGEN_CARD_CATEGORIES` give it in Python. The categories follow the parameter
+classes of the WHO grEPI database, whose "Delays" are split in two.
+
+| Category | Parameters | grEPI class |
+|---|---|---|
+| `transmission` (Transmission) | `reproduction_number`, `offspring_distribution`, `generation_time`, `serial_interval`, `presymptomatic_transmission_proportion` | Transmissibility |
+| `infection_course` (Course of infection) | `incubation_period`, `latent_period`, `infectious_period` | Delays |
+| `clinical_course` (Clinical course) | `onset_to_*`, `notification_to_*`, `hospitalisation_to_*`, `hospital_length_of_stay`, `icu_length_of_stay`, `ventilation_duration` | Delays |
+| `severity` (Severity) | the risks except `presymptomatic_transmission_proportion` | Severity |
+
+### Distributions
+
 | `family` | Parameters |
 |---|---|
 | `lnorm` | `meanlog`, `sdlog` (> 0) |
@@ -126,16 +151,24 @@ Beyond the schema (types, allowed values, unknown keys):
   dates or ages; a risk or proportion out of range
 - missing, unknown or non-positive distribution parameters; parameters without
   `derivation`; `nbinom` for another parameter than the offspring distribution
-- a `published` card with a record that is neither `checked` nor excluded, or with
-  every record excluded
+- `superseded_by` naming the record itself, an unknown record, a record that is
+  excluded or superseded, or a record of another parameter; a record that is both
+  excluded and superseded
+- a `published` card with a record that is neither `checked`, excluded nor
+  superseded, or with no record left to use
 
 ## Warnings
 
-For records that are not excluded:
+For records that are neither excluded nor superseded:
 
 - no location, study dates, sample size or uncertainty (one warning per record)
 - a reported median (`lnorm`, `weibull`) or mean (all families) that differs by
   more than 10% from the value the distribution implies
+- a probable repeat: the same estimate (parameter, subtype, reproduction type, age
+  group, sex, clinical group and median or mean) as an earlier record, either from
+  the same source, or from another source with data from the same country and an
+  overlapping period and no common `data_group`. Resolve it with `superseded_by`,
+  `excluded_reason` or a common `data_group`.
 
 ## Status
 
