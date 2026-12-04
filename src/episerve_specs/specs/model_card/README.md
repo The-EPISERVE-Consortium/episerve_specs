@@ -257,7 +257,7 @@ which a forecast model may not use (an error):
 | `flow` | number of transitions during a time step, e.g. new infections |
 
 An output file of a simulation model without a `state` or `flow` column gives
-a warning. Example: [`model__simulation__generic__seir.json`](examples/model__simulation__generic__seir.json).
+a warning. Example: [`model__simulation__generic__seir-epiworld.json`](examples/model__simulation__generic__seir-epiworld.json).
 
 Optional: `type`, `description`, `required` (default `true`; `false` for a
 column written only in some cases, say which in `description`).

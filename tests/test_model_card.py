@@ -23,8 +23,9 @@ def test_examples_are_valid(name):
 
 @pytest.mark.parametrize("name", EXAMPLE_NAMES)
 def test_examples_only_warn_about_what_is_unknown(name):
-    # Neither model repo has a license, and nobody has measured cpu/memory yet.
-    assert sorted(i.path for i in validate(load_example(name)).warnings) == ["episerve:resources", "license"]
+    # Nobody has measured cpu/memory yet; only the SEIR model repo has a license.
+    expected = ["episerve:resources"] if name.startswith("model__simulation__") else ["episerve:resources", "license"]
+    assert sorted(i.path for i in validate(load_example(name)).warnings) == expected
 
 
 @pytest.mark.parametrize("in_list", [False, True])

@@ -24,4 +24,4 @@ def baseline() -> dict:
 
 @pytest.fixture
 def seir() -> dict:
-    return copy.deepcopy(load_example("model__simulation__generic__seir.json"))
+    return copy.deepcopy(load_example("model__simulation__generic__seir-epiworld.json"))
