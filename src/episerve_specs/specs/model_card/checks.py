@@ -10,6 +10,7 @@ from __future__ import annotations
 from referencing.exceptions import Unresolvable
 
 from ...result import Issue
+from ..pathogen_card.checks import PARAMETER_UNITS
 from .config import InvalidParameterSchema, parameter_validator
 
 # The sections of the model card, without the "episerve:" prefix. The single list every
@@ -27,9 +28,21 @@ def _dict(value) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+# Keys of episerve:task that only one kind of model uses.
+_FORECAST_TASK_KEYS = ("frequency", "probabilistic", "covariates", "maxHorizon", "parameterRoles")
+_SIMULATION_TASK_KEYS = ("stochastic",)
+# Output roles of simulation models; a forecast model does not write them.
+_SIMULATION_ROLES = {"replicate", "state", "flow"}
+
+
+def _is_simulation(card: dict) -> bool:
+    """True for a simulation model. A card with a missing or malformed type is checked as a forecast model."""
+    return _dict(card.get("episerve:task")).get("type") == "simulation"
+
+
 def check_v1(card: dict) -> list[Issue]:
     issues: list[Issue] = []
-    for check in (_unknown_keys, _identity, _parameters, _task, _inputs, _outputs, _recommended):
+    for check in (_unknown_keys, _identity, _parameters, _pathogen_parameters, _task, _inputs, _outputs, _recommended):
         issues += check(card)
     return issues
 
@@ -113,10 +126,40 @@ def _parameters(card: dict) -> list[Issue]:
     return issues
 
 
+def _pathogen_parameters(card: dict) -> list[Issue]:
+    """A parameter linked to a pathogen card parameter must take its kind of value: a number in a fitting unit."""
+    issues = []
+    props = _dict(_dict(card.get("episerve:parameters")).get("properties"))
+    for name, spec in props.items():
+        link = _dict(spec).get("pathogenParameter") if isinstance(spec, dict) else None
+        if not isinstance(link, dict):
+            continue
+        path = f"episerve:parameters/properties/{name}"
+        parameter = link.get("parameter")
+        if spec.get("type") not in ("number", "integer"):
+            issues.append(Issue("error", f"{path}/type", "a parameter linked to a pathogen card parameter must be a number"))
+        if "reproductionType" in link and parameter != "reproduction_number":
+            issues.append(Issue("error", f"{path}/pathogenParameter/reproductionType", "only for reproduction_number"))
+        units = PARAMETER_UNITS.get(parameter) if isinstance(parameter, str) else None
+        if units is None:
+            continue  # unknown parameter: reported by the schema
+        unit = spec.get("unit")
+        if unit is None:
+            issues.append(Issue("warning", path, f"no unit; {parameter} is given in {' or '.join(units)}"))
+        elif unit not in units:
+            issues.append(Issue("error", f"{path}/unit", f"'{unit}' does not fit {parameter}, which is given in {' or '.join(units)}"))
+    return issues
+
+
 def _task(card: dict) -> list[Issue]:
     task = _dict(card.get("episerve:task"))
     props = _dict(_dict(card.get("episerve:parameters")).get("properties"))
-    issues = []
+    if _is_simulation(card):
+        return _simulation_task(card, task)
+    issues = [
+        Issue("error", f"episerve:task/{key}", "only for simulation models")
+        for key in _SIMULATION_TASK_KEYS if key in task
+    ]
     for role, name in _dict(task.get("parameterRoles")).items():
         if isinstance(name, str) and name not in props:
             issues.append(Issue("error", f"episerve:task/parameterRoles/{role}", f"names '{name}', which is not a declared parameter"))
@@ -135,6 +178,20 @@ def _task(card: dict) -> list[Issue]:
         issues.append(Issue("error", "episerve:task/covariates", "true, but no input column has role covariate"))
     if task.get("covariates", False) is False and "covariate" in input_roles:
         issues.append(Issue("error", "episerve:task/covariates", "false, but an input column has role covariate"))
+    return issues
+
+
+def _simulation_task(card: dict, task: dict) -> list[Issue]:
+    issues = [
+        Issue("error", f"episerve:task/{key}", "only for forecast models")
+        for key in _FORECAST_TASK_KEYS if key in task
+    ]
+    roles = {_dict(c).get("role") for f in _list(card.get("episerve:outputs")) for c in _list(_dict(f).get("columns"))}
+    stochastic = task.get("stochastic")
+    if stochastic is True and not roles & {"replicate", "quantile", "sample"}:
+        issues.append(Issue("error", "episerve:task/stochastic", "true, but no output column has role replicate, quantile or sample"))
+    if stochastic is False and roles & {"replicate", "sample"}:
+        issues.append(Issue("error", "episerve:task/stochastic", "false, but an output column has role replicate or sample"))
     return issues
 
 
@@ -181,7 +238,7 @@ def _inputs(card: dict) -> list[Issue]:
         columns = _list(f.get("columns"))
         issues += _columns(columns, f"{path}/columns", positions=True)
         roles = [_dict(c).get("role") for c in columns]
-        if "target" not in roles and "covariate" not in roles:
+        if not _is_simulation(card) and "target" not in roles and "covariate" not in roles:
             issues.append(Issue("warning", f"{path}/columns", "no column with role target or covariate"))
         if roles.count("time") > 1:
             issues.append(Issue("error", f"{path}/columns", "more than one column with role time"))
@@ -194,6 +251,7 @@ def _inputs(card: dict) -> list[Issue]:
 
 def _outputs(card: dict) -> list[Issue]:
     issues = []
+    simulation = _is_simulation(card)
     input_roles = {_dict(c).get("role") for f in _list(card.get("episerve:inputs")) for c in _list(_dict(f).get("columns"))}
     files = {}
     for i, f in enumerate(_list(card.get("episerve:outputs"))):
@@ -224,11 +282,15 @@ def _outputs(card: dict) -> list[Issue]:
                 if level in levels:
                     issues.append(Issue("error", f"{cpath}/level", f"level {level} is also used by column {levels[level]}"))
                 levels[level] = j
+            if not simulation and role in _SIMULATION_ROLES:
+                issues.append(Issue("error", f"{cpath}/role", f"{role} is an output role of simulation models"))
             source = _dict(column.get("nameFrom")).get("inputRole")
             if isinstance(source, str) and source not in input_roles:
                 issues.append(Issue("error", f"{cpath}/nameFrom/inputRole", f"no input column has role {source}"))
         roles = [_dict(c).get("role") for c in columns]
-        if not {"mean", "median", "point", "quantile", "sample"} & set(roles):
+        if simulation and not {"state", "flow"} & set(roles):
+            issues.append(Issue("warning", f"{path}/columns", "no simulation result column (state or flow)"))
+        if not simulation and not {"mean", "median", "point", "quantile", "sample"} & set(roles):
             issues.append(Issue("warning", f"{path}/columns", "no forecast column (mean, median, point, quantile or sample)"))
     return issues
 

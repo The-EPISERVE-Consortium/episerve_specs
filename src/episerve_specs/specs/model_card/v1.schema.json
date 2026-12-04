@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://api.episerve.zib.de/schemas/model-card/v1.json",
   "title": "EPISERVE model card, version 1",
-  "description": "Describes a forecast model container: what it is, which config.json parameters it accepts, which input files it reads, which output files it writes and what it needs to run. Stored as fdo.json in the root of the model's repository. Full text: README.md of this spec.",
+  "description": "Describes a model container, a forecast or a simulation model: what it is, which config.json parameters it accepts, which input files it reads, which output files it writes and what it needs to run. Stored as fdo.json in the root of the model's repository. Full text: README.md of this spec.",
   "type": "object",
   "required": [
     "@context",
@@ -15,8 +15,14 @@
     "author",
     "episerve:task",
     "episerve:parameters",
-    "episerve:inputs",
     "episerve:outputs"
+  ],
+  "allOf": [
+    {
+      "description": "A forecast model reads at least one input file; a simulation model may read none.",
+      "if": { "properties": { "episerve:task": { "properties": { "type": { "const": "forecast" } } } } },
+      "then": { "required": ["episerve:inputs"] }
+    }
   ],
   "properties": {
     "@context": {
@@ -117,11 +123,25 @@
     "task": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "frequency", "probabilistic", "parameterRoles"],
+      "required": ["type"],
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "forecast" } } },
+          "then": { "required": ["frequency", "probabilistic", "parameterRoles"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "simulation" } }, "required": ["type"] },
+          "then": { "required": ["stochastic"] }
+        }
+      ],
       "properties": {
         "type": {
-          "enum": ["forecast"],
-          "description": "What the model does. Version 1 knows only forecast."
+          "enum": ["forecast", "simulation"],
+          "description": "What the model does. forecast: predicts the continuation of observed series. simulation: computes the course of an epidemic from its parameters (e.g. a compartment model), without observed series. frequency, probabilistic, covariates, maxHorizon and parameterRoles are for forecast models; stochastic is for simulation models."
+        },
+        "stochastic": {
+          "type": "boolean",
+          "description": "Simulation models only: true when runs depend on random numbers, so that results differ between replicates and seeds."
         },
         "frequency": {
           "enum": ["daily", "weekly", "monthly", "any"],
@@ -206,6 +226,36 @@
         "unit": {
           "type": "string",
           "description": "Unit of the value, e.g. steps, weeks, days."
+        },
+        "pathogenParameter": { "$ref": "#/$defs/pathogenParameter" }
+      }
+    },
+
+    "pathogenParameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parameter", "statistic"],
+      "description": "The parameter of a pathogen card that can supply this model parameter. Only records with this parameter and statistic are offered as values.",
+      "properties": {
+        "parameter": {
+          "enum": [
+            "incubation_period", "latent_period", "infectious_period", "generation_time", "serial_interval",
+            "onset_to_hospitalisation", "onset_to_death", "onset_to_discharge", "onset_to_ventilation",
+            "hospitalisation_to_death", "hospitalisation_to_discharge", "notification_to_death",
+            "notification_to_discharge", "hospitalisation_to_icu", "icu_length_of_stay", "ventilation_duration",
+            "hospital_length_of_stay", "reproduction_number", "offspring_distribution", "case_fatality_risk",
+            "hospitalisation_risk", "icu_risk", "ventilation_risk", "hospital_fatality_risk", "icu_fatality_risk",
+            "ventilation_fatality_risk", "presymptomatic_transmission_proportion"
+          ],
+          "description": "A parameter of the pathogen card spec (version 1)."
+        },
+        "statistic": {
+          "enum": ["mean", "median"],
+          "description": "The statistic of a record that the model parameter takes; a median is not a mean."
+        },
+        "reproductionType": {
+          "enum": ["basic", "effective", "mixed"],
+          "description": "Only for reproduction_number: only records of this type are offered, e.g. basic for R0. Leave out to accept any type."
         }
       }
     },
@@ -314,8 +364,8 @@
           }
         },
         "role": {
-          "enum": ["time", "group", "mean", "median", "point", "quantile", "sample", "other"],
-          "description": "mean, median, quantile and sample are the Hubverse output types; point = a point forecast whose statistic is not specified."
+          "enum": ["time", "group", "mean", "median", "point", "quantile", "sample", "replicate", "state", "flow", "other"],
+          "description": "mean, median, quantile and sample are the Hubverse output types; point = a point forecast whose statistic is not specified. For simulation models: replicate = number of the run; state = number in a compartment at a time, e.g. S; flow = number of transitions during a time step, e.g. new infections."
         },
         "level": {
           "type": "number",

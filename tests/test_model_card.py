@@ -295,3 +295,136 @@ def test_sections_agree_with_schema_and_known_keys():
     in_schema = {k.removeprefix("episerve:") for k in load_schema("model-card", "1")["properties"] if k.startswith("episerve:")}
     assert in_schema == set(MODEL_CARD_SECTIONS)
     assert KNOWN_KEYS == {f"episerve:{s}" for s in MODEL_CARD_SECTIONS}
+
+
+# ── simulation models ─────────────────────────────────────────────────────────
+
+def test_simulation_needs_no_inputs(seir):
+    assert "episerve:inputs" not in seir
+    assert validate(seir).valid
+
+
+def test_forecast_still_needs_inputs(timesfm):
+    del timesfm["episerve:inputs"]
+    assert "'episerve:inputs' is a required property" in [i.message for i in validate(timesfm).errors]
+
+
+def test_simulation_needs_stochastic(seir):
+    del seir["episerve:task"]["stochastic"]
+    assert "'stochastic' is a required property" in [i.message for i in validate(seir).errors]
+
+
+def test_simulation_does_not_need_forecast_keys(seir):
+    assert not {"frequency", "probabilistic", "parameterRoles"} & set(seir["episerve:task"])
+    assert validate(seir).valid
+
+
+@pytest.mark.parametrize("key, value", [("frequency", "daily"), ("probabilistic", True), ("parameterRoles", {"horizon": "days"})])
+def test_forecast_keys_on_a_simulation(seir, key, value):
+    seir["episerve:task"][key] = value
+    assert has(validate(seir), f"episerve:task/{key}", "only for forecast models")
+
+
+def test_stochastic_on_a_forecast(timesfm):
+    timesfm["episerve:task"]["stochastic"] = True
+    assert has(validate(timesfm), "episerve:task/stochastic", "only for simulation models")
+
+
+def test_stochastic_needs_replicates(seir):
+    seir["episerve:outputs"][0]["columns"] = [c for c in seir["episerve:outputs"][0]["columns"] if c["role"] != "replicate"]
+    assert has(validate(seir), "episerve:task/stochastic", "no output column has role replicate")
+
+
+def test_deterministic_without_replicates(seir):
+    seir["episerve:task"]["stochastic"] = False
+    assert has(validate(seir), "episerve:task/stochastic", "an output column has role replicate")
+    seir["episerve:outputs"][0]["columns"] = [c for c in seir["episerve:outputs"][0]["columns"] if c["role"] != "replicate"]
+    assert validate(seir).valid
+
+
+def test_simulation_output_without_states_warns(seir):
+    for column in seir["episerve:outputs"][0]["columns"]:
+        if column["role"] in ("state", "flow"):
+            column["role"] = "other"
+    assert has(validate(seir), "episerve:outputs/0/columns", "no simulation result column", "warning")
+
+
+def test_simulation_roles_not_in_a_forecast(timesfm):
+    timesfm["episerve:outputs"][0]["columns"].append({"name": "S", "role": "state"})
+    assert has(validate(timesfm), f"episerve:outputs/0/columns/{len(timesfm['episerve:outputs'][0]['columns']) - 1}/role", "simulation models")
+
+
+def test_simulation_input_without_target_does_not_warn(seir):
+    seir["episerve:inputs"] = [{"file": "contacts.parquet", "format": "application/vnd.apache.parquet",
+                                "columns": [{"name": "rate", "role": "other", "type": "number"}]}]
+    result = validate(seir)
+    assert result.valid and not [i for i in result.warnings if i.path.startswith("episerve:inputs")]
+
+
+# ── parameters linked to a pathogen card ──────────────────────────────────────
+
+def test_pathogen_parameter_names_follow_the_pathogen_card():
+    from episerve_specs import load_schema
+    from episerve_specs.specs.pathogen_card import PARAMETER_UNITS as PATHOGEN_CARD_PARAMETER_UNITS
+
+    schema = load_schema("model-card", "1")["$defs"]["pathogenParameter"]["properties"]["parameter"]["enum"]
+    assert set(schema) == set(PATHOGEN_CARD_PARAMETER_UNITS)
+    assert set(schema) == set(load_schema("pathogen-card", "1")["$defs"]["record"]["properties"]["parameter"]["enum"])
+
+
+def test_unknown_pathogen_parameter(seir):
+    seir["episerve:parameters"]["properties"]["r0"]["pathogenParameter"]["parameter"] = "r0"
+    assert any(i.path == "episerve:parameters/properties/r0/pathogenParameter/parameter" for i in validate(seir).errors)
+
+
+def test_pathogen_parameter_needs_statistic(seir):
+    del seir["episerve:parameters"]["properties"]["latent_period"]["pathogenParameter"]["statistic"]
+    assert "'statistic' is a required property" in [i.message for i in validate(seir).errors]
+
+
+def test_pathogen_parameter_statistic_is_mean_or_median(seir):
+    seir["episerve:parameters"]["properties"]["latent_period"]["pathogenParameter"]["statistic"] = "sd"
+    assert any(i.path == "episerve:parameters/properties/latent_period/pathogenParameter/statistic" for i in validate(seir).errors)
+
+
+def test_pathogen_parameter_must_be_a_number(seir):
+    seir["episerve:parameters"]["properties"]["r0"]["type"] = "string"
+    del seir["episerve:parameters"]["properties"]["r0"]["minimum"]
+    assert has(validate(seir), "episerve:parameters/properties/r0/type", "must be a number")
+
+
+def test_pathogen_parameter_unit_must_fit(seir):
+    seir["episerve:parameters"]["properties"]["latent_period"]["unit"] = "weeks"
+    assert has(validate(seir), "episerve:parameters/properties/latent_period/unit", "given in days")
+
+
+def test_pathogen_parameter_without_unit_warns(seir):
+    del seir["episerve:parameters"]["properties"]["latent_period"]["unit"]
+    assert has(validate(seir), "episerve:parameters/properties/latent_period", "no unit", "warning")
+
+
+@pytest.mark.parametrize("unit", ["1", "%"])
+def test_risk_in_either_unit(seir, unit):
+    seir["episerve:parameters"]["properties"]["hospitalisation_risk"] = {
+        "type": "number", "minimum": 0, "default": 0, "unit": unit, "description": "Share of cases admitted to hospital.",
+        "pathogenParameter": {"parameter": "hospitalisation_risk", "statistic": "mean"},
+    }
+    assert validate(seir).valid
+
+
+def test_reproduction_type_only_for_reproduction_number(seir):
+    seir["episerve:parameters"]["properties"]["latent_period"]["pathogenParameter"]["reproductionType"] = "basic"
+    assert has(validate(seir), "episerve:parameters/properties/latent_period/pathogenParameter/reproductionType", "only for reproduction_number")
+
+
+def test_reproduction_type_values(seir):
+    seir["episerve:parameters"]["properties"]["r0"]["pathogenParameter"]["reproductionType"] = "R0"
+    assert any(i.path == "episerve:parameters/properties/r0/pathogenParameter/reproductionType" for i in validate(seir).errors)
+
+
+def test_pathogen_parameter_in_a_forecast_card(timesfm):
+    timesfm["episerve:parameters"]["properties"]["serial_interval"] = {
+        "type": "number", "exclusiveMinimum": 0, "default": 5, "unit": "days", "description": "Mean serial interval.",
+        "pathogenParameter": {"parameter": "serial_interval", "statistic": "mean"},
+    }
+    assert validate(timesfm).valid

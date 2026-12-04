@@ -4,7 +4,7 @@ JSON Schemas, examples, and validators for EPISERVE platform formats.
 
 | Spec | Version | What it describes |
 |---|---|---|
-| [Model card](src/episerve_specs/specs/model_card/README.md) | v1 | A forecast model's `fdo.json` |
+| [Model card](src/episerve_specs/specs/model_card/README.md) | v1 | A forecast or simulation model's `fdo.json` |
 | [FDO](src/episerve_specs/specs/fdo/README.md) | v1 (draft) | A lakeFS metadata record for a dataset, model run, benchmark, or pathogen card |
 | [Pathogen card](src/episerve_specs/specs/pathogen_card/README.md) | v1 | What is known about a pathogen: estimates of epidemiological parameters with their sources |
 
@@ -15,7 +15,7 @@ The [EPISERVE specs playbook](https://github.com/The-EPISERVE-Consortium/episerv
 Requires Python 3.10 or newer.
 
 ```bash
-pip install "episerve-specs @ https://github.com/The-EPISERVE-Consortium/episerve_specs/archive/refs/tags/v0.12.0.tar.gz"
+pip install "episerve-specs @ https://github.com/The-EPISERVE-Consortium/episerve_specs/archive/refs/tags/v0.13.0.tar.gz"
 episerve-validate fdo.json
 episerve-validate --spec model-card fdo.json
 ```

@@ -1,0 +1,125 @@
+{
+  "@context": [
+    "https://schema.org/",
+    { "episerve": "https://api.episerve.zib.de/schemas/model-card/v1#" }
+  ],
+  "@type": "SoftwareApplication",
+  "conformsTo": "https://api.episerve.zib.de/schemas/model-card/v1.json",
+  "name": "model__simulation__generic__seir",
+  "description": "Stochastic SEIR model of a homogeneously mixing population: daily counts per compartment and new infections for each replicate.",
+  "url": "ghcr.io/the-episerve-consortium/model__simulation__generic__seir",
+  "codeRepository": "https://github.com/The-EPISERVE-Consortium/model__simulation__generic__seir",
+  "applicationCategory": "algorithm",
+  "operatingSystem": "Linux",
+  "runtimePlatform": "Docker",
+  "author": { "@type": "Organization", "name": "EPISERVE Consortium" },
+
+  "episerve:task": {
+    "type": "simulation",
+    "stochastic": true
+  },
+
+  "episerve:parameters": {
+    "type": "object",
+    "required": ["r0", "latent_period", "infectious_period", "population", "days"],
+    "additionalProperties": false,
+    "properties": {
+      "r0": {
+        "type": "number",
+        "minimum": 0,
+        "unit": "1",
+        "description": "Basic reproduction number: secondary infections caused by one infectious person in a fully susceptible population.",
+        "pathogenParameter": { "parameter": "reproduction_number", "statistic": "mean", "reproductionType": "basic" }
+      },
+      "latent_period": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "unit": "days",
+        "description": "Mean time from infection to the onset of infectiousness (time in E).",
+        "pathogenParameter": { "parameter": "latent_period", "statistic": "mean" }
+      },
+      "infectious_period": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "unit": "days",
+        "description": "Mean time a person stays infectious (time in I).",
+        "pathogenParameter": { "parameter": "infectious_period", "statistic": "mean" }
+      },
+      "population": {
+        "type": "integer",
+        "minimum": 1,
+        "unit": "persons",
+        "description": "Size of the population N."
+      },
+      "initial_exposed": {
+        "type": "integer",
+        "minimum": 0,
+        "default": 0,
+        "unit": "persons",
+        "description": "Persons in E at day 0."
+      },
+      "initial_infectious": {
+        "type": "integer",
+        "minimum": 0,
+        "default": 10,
+        "unit": "persons",
+        "description": "Persons in I at day 0."
+      },
+      "initial_recovered": {
+        "type": "integer",
+        "minimum": 0,
+        "default": 0,
+        "unit": "persons",
+        "description": "Persons in R at day 0."
+      },
+      "days": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3650,
+        "unit": "days",
+        "description": "Number of days to simulate."
+      },
+      "replicates": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000,
+        "default": 30,
+        "description": "Number of independent runs with the same parameters."
+      },
+      "seed": {
+        "type": "integer",
+        "minimum": 0,
+        "default": 42,
+        "description": "Seed of the first replicate; replicate k uses seed + k."
+      }
+    },
+    "rules": [
+      "initial_exposed + initial_infectious + initial_recovered must not exceed population.",
+      "r0, latent_period and infectious_period are means; a median from a pathogen card is not used in their place."
+    ]
+  },
+
+  "episerve:outputs": [
+    {
+      "file": "states.parquet",
+      "format": "application/vnd.apache.parquet",
+      "description": "One row per replicate and day, from day 0 to days.",
+      "columns": [
+        { "name": "replicate", "role": "replicate", "type": "integer", "description": "Number of the run, from 0." },
+        { "name": "day", "role": "time", "type": "integer", "description": "Day since the start, from 0." },
+        { "name": "S", "role": "state", "type": "integer", "description": "Susceptible persons." },
+        { "name": "E", "role": "state", "type": "integer", "description": "Exposed persons: infected, not yet infectious." },
+        { "name": "I", "role": "state", "type": "integer", "description": "Infectious persons." },
+        { "name": "R", "role": "state", "type": "integer", "description": "Recovered persons." },
+        { "name": "new_infections", "role": "flow", "type": "integer", "description": "Transitions from S to E during the day; 0 on day 0." }
+      ]
+    }
+  ],
+
+  "episerve:documentation": {
+    "method": "Stochastic compartment model S -> E -> I -> R on epiworld with a homogeneously mixing population. Transmission is calibrated so that the expected number of secondary infections at the start equals r0; the times in E and I have the means latent_period and infectious_period.",
+    "intendedUse": "Scenarios for teaching and exploration: how the parameters of a pathogen card shape the course of an epidemic under simple assumptions.",
+    "limitations": "No age structure, contact network, interventions, waning immunity or presymptomatic transmission; closed population without births, deaths or migration. Results are conditional scenarios, not forecasts.",
+    "trainingData": "Not trained."
+  }
+}

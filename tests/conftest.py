@@ -20,3 +20,8 @@ def timesfm() -> dict:
 @pytest.fixture
 def baseline() -> dict:
     return copy.deepcopy(load_example("model__prediction__grippeweb__baseline-nullmodel.json"))
+
+
+@pytest.fixture
+def seir() -> dict:
+    return copy.deepcopy(load_example("model__simulation__generic__seir.json"))

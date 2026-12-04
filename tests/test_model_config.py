@@ -61,3 +61,10 @@ def test_local_schema_references_still_validate():
     parameters = {"$defs": {"count": {"type": "integer"}}, "properties": {"x": {"$ref": "#/$defs/count"}}}
     assert not check_model_config(parameters, {"x": 1})
     assert check_model_config(parameters, {"x": "wrong"})[0].path == "x"
+
+
+def test_simulation_config(seir):
+    config = {"r0": 2.5, "latent_period": 3.9, "infectious_period": 4, "population": 10000, "days": 100}
+    assert check_model_config(seir, config) == []
+    assert model_config_defaults(seir) == {"initial_exposed": 0, "initial_infectious": 10, "initial_recovered": 0, "replicates": 30, "seed": 42}
+    assert [i.path for i in check_model_config(seir, {**config, "latent_period": 0})] == ["latent_period"]

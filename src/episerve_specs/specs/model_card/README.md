@@ -2,10 +2,16 @@
 
 **Since** package 0.1.0 · **Status:** stable. A released version is only extended compatibly; a breaking change is a new version.
 
-A model card describes a forecast model container: what it is, which
+A model card describes a model container: what it is, which
 parameters it accepts in `config.json`, which files it reads from
 `/work/input/`, which files it writes to `/work/output/`, and what it needs
 to run. It is the file `fdo.json` in the root of the model's repository.
+
+A model is either a **forecast** model, which continues observed series, or a
+**simulation** model, which computes the course of an epidemic from its
+parameters (e.g. a compartment model) and needs no observed series. The
+`type` in `episerve:task` says which; the sections below note where the two
+differ.
 
 - Schema: [`v1.schema.json`](v1.schema.json), published at
   `https://api.episerve.zib.de/schemas/model-card/v1.json`
@@ -53,12 +59,27 @@ What kind of model this is.
 
 | Key | Required | Meaning |
 |---|---|---|
-| `type` | yes | `forecast` (the only type in version 1) |
+| `type` | yes | `forecast` or `simulation` |
+
+A forecast model has these keys:
+
+| Key | Required | Meaning |
+|---|---|---|
 | `frequency` | yes | time step the model expects: `daily`, `weekly`, `monthly`, or `any` (inferred from the data) |
 | `probabilistic` | yes | `true` when the outputs contain quantiles or samples; must match `episerve:outputs` |
 | `covariates` | no, default `false` | `true` when the model uses input columns with role `covariate`; must match `episerve:inputs` |
 | `maxHorizon` | no | the largest number of steps the model can forecast |
 | `parameterRoles` | yes | which parameters play the standard roles (below) |
+
+A simulation model has this key instead, and none of the ones above (an error otherwise):
+
+| Key | Required | Meaning |
+|---|---|---|
+| `stochastic` | yes | `true` when runs depend on random numbers, so results differ between replicates and seeds; then an output column needs role `replicate`, `quantile` or `sample`. `false`: no column has role `replicate` or `sample`. |
+
+```json
+"episerve:task": { "type": "simulation", "stochastic": true }
+```
 
 `parameterRoles` lets the platform fill parameters without knowing each
 model's names, e.g. when a run starts from a benchmark:
@@ -69,7 +90,7 @@ model's names, e.g. when a run starts from a benchmark:
 | `history` | no | sets the number of past steps the model uses |
 | `offset` | no | sets how many of the most recent steps to leave out (back-testing) |
 
-Each names a declared integer parameter.
+Each names a declared integer parameter. Simulation models have no `parameterRoles`.
 
 ## `episerve:parameters`
 
@@ -101,7 +122,8 @@ form, it is restricted to flat parameters:
 - Each parameter needs `type` (`integer`, `number`, `string`, `boolean`) and
   `description`. Allowed further keywords: `title`, `default`, `enum`,
   `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`,
-  `minLength`, `maxLength`, `pattern`, `examples`, `unit`.
+  `minLength`, `maxLength`, `pattern`, `examples`, `unit`, `pathogenParameter`
+  (below).
 - A required parameter has no `default`. An optional one should have one
   (warning otherwise), and the default must satisfy the declaration.
 - `additionalProperties: false` is recommended (warning otherwise): a
@@ -124,10 +146,44 @@ defaults = model_config_defaults(card)      # {name: default}
 Each issue is an error with the parameter as its path (empty for a missing
 required parameter). A `null` value is not a value: it fails the type.
 
+### Parameters from a pathogen card
+
+A parameter whose value can come from a
+[pathogen card](../pathogen_card/README.md) names the card parameter in
+`pathogenParameter`. The platform then offers the matching records of a card
+as values, with their sources, and the user picks one or enters an assumption.
+
+```json
+"r0": {
+  "type": "number", "minimum": 0, "unit": "1",
+  "description": "Basic reproduction number.",
+  "pathogenParameter": { "parameter": "reproduction_number", "statistic": "mean", "reproductionType": "basic" }
+},
+"latent_period": {
+  "type": "number", "exclusiveMinimum": 0, "unit": "days",
+  "description": "Mean time from infection to the onset of infectiousness.",
+  "pathogenParameter": { "parameter": "latent_period", "statistic": "mean" }
+}
+```
+
+| Key | Required | Meaning |
+|---|---|---|
+| `parameter` | yes | a parameter of the pathogen card spec, e.g. `latent_period`, `reproduction_number`, `hospitalisation_risk` |
+| `statistic` | yes | `mean` or `median`: only records with this statistic are offered; a median does not stand in for a mean |
+| `reproductionType` | no | only for `reproduction_number`: `basic`, `effective` or `mixed`; only records of this type are offered (e.g. `basic` for R0). Left out, any type is offered. |
+
+The model parameter must be a `number` or `integer` (an error otherwise). Its
+`unit` must be one the card allows for that parameter: `days` for delays and
+periods, `1` for `reproduction_number`, `1` or `%` for risks and proportions
+(an error otherwise, a warning without a `unit`). Any model may link
+parameters this way, forecast or simulation.
+
 ## `episerve:inputs`
 
 One entry per file the model reads from `/work/input/` (not `config.json`,
-which the platform writes).
+which the platform writes). A forecast model reads at least one file. A
+simulation model may read none and leave the section out; if it has the
+section, it lists at least one file.
 
 | Key | Required | Meaning |
 |---|---|---|
@@ -145,7 +201,7 @@ not matter. Each needs one of the two, a `role` and a `type`:
 | `role` | Meaning |
 |---|---|
 | `time` | the time axis (at most one per file) |
-| `target` | the series to forecast |
+| `target` | the series to forecast (a forecast model's input without a `target` or `covariate` column gives a warning) |
 | `group` | splits the data into separate series, e.g. one per disease |
 | `covariate` | an extra predictor |
 | `filter` | the model keeps only some of its values; list them in `requiredValues` |
@@ -186,6 +242,22 @@ The forecast roles follow the [Hubverse](https://hubverse.io/) output types:
 | `sample` | one sample path |
 | `point` | a point forecast whose statistic is not specified; use `mean` or `median` when known |
 | `other` | anything else |
+
+A forecast model's output file without a forecast column (`mean`, `median`,
+`point`, `quantile` or `sample`) gives a warning.
+
+Simulation models write the course of the epidemic. Next to `time`, `group`,
+`mean`, `median`, `quantile`, `sample` and `other`, they use these roles,
+which a forecast model may not use (an error):
+
+| `role` | Meaning |
+|---|---|
+| `replicate` | number of the run, for a stochastic model that writes each run |
+| `state` | number in a compartment at a time, e.g. `S`, `E`, `I`, `R` |
+| `flow` | number of transitions during a time step, e.g. new infections |
+
+An output file of a simulation model without a `state` or `flow` column gives
+a warning. Example: [`model__simulation__generic__seir.json`](examples/model__simulation__generic__seir.json).
 
 Optional: `type`, `description`, `required` (default `true`; `false` for a
 column written only in some cases, say which in `description`).
