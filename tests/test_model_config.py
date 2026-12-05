@@ -1,6 +1,6 @@
 import pytest
 
-from episerve_specs import InvalidParameterSchema, check_model_config, model_config_defaults
+from episerve_specs import InvalidParameterSchema, check_model_config
 
 
 def paths(issues):
@@ -41,9 +41,6 @@ def test_config_must_be_an_object(timesfm):
     assert len(check_model_config(timesfm, [1])) == 1
 
 
-def test_defaults(timesfm, baseline):
-    assert model_config_defaults(timesfm) == {"prediction_offset": 0}
-    assert model_config_defaults(baseline["episerve:parameters"]) == {"horizon_weeks": 4, "n_reference_weeks": 4}
 
 
 @pytest.mark.parametrize("parameters", [[], None, {"properties": {"x": {"type": "typo"}}}])
@@ -66,5 +63,4 @@ def test_local_schema_references_still_validate():
 def test_simulation_config(seir):
     config = {"r0": 2.5, "latent_period": 3.9, "infectious_period": 4, "population": 10000, "days": 100}
     assert check_model_config(seir, config) == []
-    assert model_config_defaults(seir) == {"initial_exposed": 0, "initial_infectious": 10, "initial_recovered": 0, "replicates": 30, "seed": 42}
     assert [i.path for i in check_model_config(seir, {**config, "latent_period": 0})] == ["latent_period"]

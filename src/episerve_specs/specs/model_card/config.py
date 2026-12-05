@@ -44,11 +44,3 @@ def check_config(card_or_parameters: object, config) -> list[Issue]:
         raise InvalidParameterSchema("contains an unresolved schema reference") from exc
     return [Issue("error", "/".join(str(p) for p in e.absolute_path), e.message) for e in errors]
 
-
-def config_defaults(card_or_parameters: object) -> dict:
-    """The declared defaults, by parameter name (parameters without a default are left out)."""
-    parameters = _parameters(card_or_parameters)
-    props = parameters.get("properties") if isinstance(parameters, dict) else None
-    if not isinstance(props, dict):
-        return {}
-    return {name: spec["default"] for name, spec in props.items() if isinstance(spec, dict) and "default" in spec}

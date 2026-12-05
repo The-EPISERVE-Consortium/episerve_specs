@@ -137,10 +137,9 @@ form, it is restricted to flat parameters:
 A config is checked against the card with
 
 ```python
-from episerve_specs import check_model_config, model_config_defaults
+from episerve_specs import check_model_config
 
 issues = check_model_config(card, config)   # card or only its episerve:parameters
-defaults = model_config_defaults(card)      # {name: default}
 ```
 
 Each issue is an error with the parameter as its path (empty for a missing
@@ -150,8 +149,8 @@ required parameter). A `null` value is not a value: it fails the type.
 
 A parameter whose value can come from a
 [pathogen card](../pathogen_card/README.md) names the card parameter in
-`pathogenParameter`. The platform then offers the matching records of a card
-as values, with their sources, and the user picks one or enters an assumption.
+`pathogenParameter`. The records of a card that match the link are candidate
+values for the parameter.
 
 ```json
 "r0": {
@@ -169,8 +168,8 @@ as values, with their sources, and the user picks one or enters an assumption.
 | Key | Required | Meaning |
 |---|---|---|
 | `parameter` | yes | a parameter of the pathogen card spec, e.g. `latent_period`, `reproduction_number`, `hospitalisation_risk` |
-| `statistic` | yes | `mean` or `median`: only records with this statistic are offered; a median does not stand in for a mean |
-| `reproductionType` | no | only for `reproduction_number`: `basic`, `effective` or `mixed`; only records of this type are offered (e.g. `basic` for R0). Left out, any type is offered. |
+| `statistic` | yes | `mean` or `median`: only records with this statistic match; a median does not stand in for a mean |
+| `reproductionType` | no | only for `reproduction_number`: `basic`, `effective` or `mixed`; only records of this type match (e.g. `basic` for R0). Left out, any type matches. |
 
 The model parameter must be a `number` or `integer` (an error otherwise). Its
 `unit` must be one the card allows for that parameter: `days` for delays and
