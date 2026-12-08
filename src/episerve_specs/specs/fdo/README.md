@@ -55,14 +55,15 @@ timestamps may include fractional seconds and UTC offsets.
 | raw dataset | `@id` ends in `-raw` | `prov:generatedAtTime`, `prov:wasAttributedTo` | `url` (the source), `distribution`, `license`, `creditText`, `additionalType` (category) |
 | processed dataset | any other dataset | the same, and `prov:wasDerivedFrom`: `{"@id": <raw QID>, "prov:hadPrimarySource": <URL>}`, or a list of them for a dataset of several files | as raw |
 | model run | `prov:wasGeneratedBy` | `@id`, `@type: prov:Activity`, `prov:startedAtTime`, `prov:endedAtTime`, `prov:used` (the inputs, each with an `@id`), `prov:wasAssociatedWith` (the model image, with an `@id`) | `url` is the model image |
-| benchmark | `profile.episerveBenchmark` or `additionalType: benchmarks` | `prov:generatedAtTime`, `prov:wasAttributedTo`, `prov:wasDerivedFrom` (a list of the source objects) | `episerveBenchmark` (the pinned files), `accessRights` |
+| benchmark | `profile.episerveBenchmark` or `additionalType: benchmarks` | `prov:generatedAtTime`, `prov:wasAttributedTo`, `prov:wasDerivedFrom` (a list of the source objects) | `episerveBenchmark` (the pinned files), `accessRights`. One component is `benchmark-definition.json` (`@id` `#benchmark-definition.json`, [benchmark-definition](../benchmark_definition/README.md) spec; since 0.16.0) |
 
 A benchmark's `episerveBenchmark` metadata contains its `id`, `data_commit`,
 and `files`. Both `files.input` and `files.reference` require a `component`
-name, `sha256` checksum, `rows` count, and `columns` list. A
-`files.definition` entry is optional and requires its component name and checksum
-when present. The file it names follows the
-[`benchmark-definition`](../benchmark_definition/README.md) spec. Older benchmark provenance can name source objects by bare QID.
+name, `sha256` checksum, `rows` count, and `columns` list. `files.definition`
+names the component `benchmark-definition.json` and its checksum; the file follows the
+[`benchmark-definition`](../benchmark_definition/README.md) spec. Since 0.16.0 the
+definition is required, as the pathogen card's file is for a pathogen card; a benchmark
+record written by the platform names this spec in `conformsTo`. Older benchmark provenance can name source objects by bare QID.
 
 ## Pathogen card identifiers
 

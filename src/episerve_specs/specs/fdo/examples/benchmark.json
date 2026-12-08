@@ -9,6 +9,7 @@
   ],
   "@id": "Q1792271371429",
   "@type": "DigitalObject",
+  "conformsTo": "https://api.episerve.zib.de/schemas/fdo/v1.json",
   "kernel": {
     "@id": "Q1792271371429",
     "digitalObjectType": "https://schema.org/Dataset",

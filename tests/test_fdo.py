@@ -238,15 +238,32 @@ def test_a_benchmark_requires_identity_commit_and_file_metadata(benchmark):
         assert has(result, "profile/episerveBenchmark", f"'{key}' is a required property")
 
 
-def test_a_benchmark_needs_input_and_reference_but_definition_is_optional(benchmark):
+def test_a_benchmark_needs_input_reference_and_definition(benchmark):
     files = benchmark["profile"]["episerveBenchmark"]["files"]
-    del files["definition"]
-    assert validate(benchmark).valid
     del files["reference"]
     del files["input"]["rows"]
+    del files["definition"]
     result = validate(benchmark)
     assert has(result, "profile/episerveBenchmark/files", "'reference' is a required property")
+    assert has(result, "profile/episerveBenchmark/files", "'definition' is a required property")
     assert has(result, "profile/episerveBenchmark/files/input", "'rows' is a required property")
+
+
+def test_a_benchmark_definition_is_its_fixed_file(benchmark):
+    benchmark["profile"]["episerveBenchmark"]["files"]["definition"]["component"] = "definition.json"
+    assert has(validate(benchmark), "profile/episerveBenchmark/files/definition/component", "benchmark-definition.json")
+
+
+def test_a_benchmark_lists_its_definition_component(benchmark):
+    components = benchmark["kernel"]["fdo:hasComponent"]
+    benchmark["kernel"]["fdo:hasComponent"] = [c for c in components if c["componentId"] != "benchmark-definition.json"]
+    result = validate(benchmark)
+    assert not result.valid
+    assert any(i.path == "kernel/fdo:hasComponent" for i in result.errors), result.issues
+
+
+def test_the_benchmark_example_names_the_fdo_spec(benchmark):
+    assert benchmark["conformsTo"] == "https://api.episerve.zib.de/schemas/fdo/v1.json"
 
 
 def test_a_benchmark_lists_its_sources_by_qid(benchmark):

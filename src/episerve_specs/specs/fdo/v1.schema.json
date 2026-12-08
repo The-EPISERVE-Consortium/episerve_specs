@@ -67,6 +67,9 @@
     },
     "then": {
       "properties": {
+        "kernel": {
+          "properties": { "fdo:hasComponent": { "contains": { "$ref": "#/$defs/benchmarkDefinitionComponent" } } }
+        },
         "profile": { "required": ["episerveBenchmark", "accessRights"] },
         "provenance": {
           "required": ["prov:wasDerivedFrom"],
@@ -240,6 +243,16 @@
       }
     },
 
+    "benchmarkDefinitionComponent": {
+      "description": "The frozen definition of a benchmark, following the benchmark-definition spec.",
+      "type": "object",
+      "required": ["@id", "componentId"],
+      "properties": {
+        "@id": { "const": "#benchmark-definition.json" },
+        "componentId": { "const": "benchmark-definition.json" }
+      }
+    },
+
     "benchmark": {
       "type": "object",
       "description": "The benchmark's identity, source commit and pinned files.",
@@ -249,11 +262,15 @@
         "data_commit": { "type": "string", "minLength": 1 },
         "files": {
           "type": "object",
-          "required": ["input", "reference"],
+          "required": ["input", "reference", "definition"],
           "properties": {
             "input": { "$ref": "#/$defs/benchmarkDataFile" },
             "reference": { "$ref": "#/$defs/benchmarkDataFile" },
-            "definition": { "$ref": "#/$defs/benchmarkFile" }
+            "definition": {
+              "$ref": "#/$defs/benchmarkFile",
+              "description": "The frozen definition (benchmark-definition spec).",
+              "properties": { "component": { "const": "benchmark-definition.json" } }
+            }
           }
         }
       }
