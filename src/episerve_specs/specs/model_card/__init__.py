@@ -1,4 +1,4 @@
-"""The model card: describes a model container, forecast or simulation (stored as fdo.json in the model's repository)."""
+"""The model card: describes a model container, forecast or simulation (stored as model-card.json in the model's repository)."""
 
 from .checks import SECTIONS, check_v1
 from .config import check_config

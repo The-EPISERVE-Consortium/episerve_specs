@@ -1,9 +1,9 @@
 name: Validate against EPISERVE specs
-description: Validate JSON files (e.g. a model's fdo.json) against EPISERVE specs. Pin the action to a release tag.
+description: Validate JSON files (e.g. a model's model-card.json) against EPISERVE specs. Pin the action to a release tag.
 inputs:
   files:
     description: Space-separated files to validate
-    default: fdo.json
+    default: model-card.json
   spec:
     description: "Spec to validate against (default: each file's conformsTo)"
     default: ""

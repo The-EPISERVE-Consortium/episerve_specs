@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://api.episerve.zib.de/schemas/model-card/v1.json",
   "title": "EPISERVE model card, version 1",
-  "description": "Describes a model container, a forecast or a simulation model: what it is, which config.json parameters it accepts, which input files it reads, which output files it writes and what it needs to run. Stored as fdo.json in the root of the model's repository. Full text: README.md of this spec.",
+  "description": "Describes a model container, a forecast or a simulation model: what it is, which config.json parameters it accepts, which input files it reads, which output files it writes and what it needs to run. Stored as model-card.json in the root of the model's repository. Full text: README.md of this spec.",
   "type": "object",
   "required": [
     "@context",

@@ -5,7 +5,8 @@
 A model card describes a model container: what it is, which
 parameters it accepts in `config.json`, which files it reads from
 `/work/input/`, which files it writes to `/work/output/`, and what it needs
-to run. It is the file `fdo.json` in the root of the model's repository. The platform keeps a
+to run. It is the file `model-card.json` in the root of the model's repository (until 0.18.2 named
+`fdo.json`; the platform still reads that name when a repository has no `model-card.json`). The platform keeps a
 copy as the component `model-card.json` of the model's record in lakeFS (see the
 [FDO spec](../fdo/README.md), kind model).
 
@@ -51,7 +52,7 @@ wrong (no license, no memory figure, …).
 | `citation` | no | DOI URL(s) of the method's paper(s) |
 
 The platform finds a model's card through its image:
-`ghcr.io/<owner>/<repo>` → `github.com/<owner>/<repo>/fdo.json`. So the image
+`ghcr.io/<owner>/<repo>` → `github.com/<owner>/<repo>/model-card.json`. So the image
 name, `codeRepository` and `name` should all end in the same repository name
 (a warning otherwise), and the image should be on `ghcr.io`.
 
