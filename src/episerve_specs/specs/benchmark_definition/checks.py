@@ -71,8 +71,12 @@ def _check_covariates(benchmark: dict, files: dict) -> list[Issue]:
     if not isinstance(covariates, list):
         return issues
     names = [c.get("name") for c in covariates if isinstance(c, dict)]
-    for name in {n for n in names if names.count(n) > 1}:
+    for name in {n for n in names if isinstance(n, str) and names.count(n) > 1}:
         issues.append(Issue("error", "benchmark/covariates", f"two covariates are named {name!r}"))
+    for i, name in enumerate(names):
+        if name == "target":
+            issues.append(Issue("error", f"benchmark/covariates/{i}/name",
+                                "'target' is the target source's role; a covariate cannot be named so"))
     columns = _dict(files.get("input")).get("columns")
     if not isinstance(columns, list):
         return issues
@@ -104,7 +108,7 @@ def _check_sources(benchmark: dict, files: dict) -> list[Issue]:
                             "the target source's component is not benchmark.component_name"))
     covariates = benchmark.get("covariates")
     if isinstance(covariates, list):
-        roles = {s.get("role") for s in sources if isinstance(s, dict)}
+        roles = {s.get("role") for s in sources if isinstance(s, dict) and isinstance(s.get("role"), str)}
         for covariate in covariates:
             name = _dict(covariate).get("name")
             if isinstance(name, str) and name not in roles:

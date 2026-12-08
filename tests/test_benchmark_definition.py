@@ -168,3 +168,21 @@ def test_malformed_document_does_not_crash():
 def test_covariate_column_names():
     assert covariate_columns("wetter", ["temperature_2m_mean (°C)", "rain"]) == [
         "wetter__temperature_2m_mean_C", "wetter__rain"]
+
+
+@pytest.mark.parametrize("role", [["x"], {"a": 1}, 3])
+def test_a_source_role_that_is_no_string_is_an_error_not_a_crash(covariates, role):
+    covariates["generated_files"]["sources"].append(dict(covariates["generated_files"]["sources"][0], role=role))
+    result = validate(covariates, spec="benchmark-definition")
+    assert not result.valid
+    assert any("role" in m for m in messages(result))
+
+
+def test_a_covariate_named_target_is_an_error(covariates):
+    covariates["benchmark"]["covariates"][0]["name"] = "target"
+    for source in covariates["generated_files"]["sources"]:
+        if source["role"] not in ("target",):
+            source["role"] = "target"
+    result = validate(covariates, spec="benchmark-definition")
+    assert not result.valid
+    assert any("cannot be named so" in m for m in messages(result))
