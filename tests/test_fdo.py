@@ -12,7 +12,7 @@ from episerve_specs.specs.fdo.checks import kind_of
 EXAMPLES = resources.files("episerve_specs.specs.fdo").joinpath("examples")
 NAMES = sorted(p.name for p in EXAMPLES.iterdir() if p.name.endswith(".json"))
 KINDS = {"raw-dataset.json": "raw", "processed-dataset.json": "processed", "model-run.json": "run", "benchmark.json": "benchmark",
-         "pathogen-card.json": "card", "model.json": "model"}
+         "pathogen-card.json": "card", "scenario-card.json": "scenario", "model.json": "model"}
 
 
 def load(name):
@@ -462,3 +462,50 @@ def test_other_objects_keep_their_qids(raw, processed, run, benchmark):
     for record in (raw, processed, run, benchmark):
         record["profile"]["name"] = "something-else"
         assert validate(record).valid
+
+
+# Scenario cards (since 0.19.0)
+
+@pytest.fixture
+def scenario():
+    return load("scenario-card.json")
+
+
+def test_a_scenario_card_qid_follows_from_its_name(scenario):
+    from episerve_specs import scenario_card_qid
+    assert scenario_card_qid(scenario["profile"]["name"]) == scenario["@id"] == "Q2455992909918"
+
+
+def test_a_scenario_card_with_another_qid_is_an_error(scenario):
+    for target in (scenario, scenario["kernel"], scenario["profile"]):
+        target["@id"] = "Q0000000000001"
+    scenario["kernel"]["primaryIdentifier"] = "Q0000000000001"
+    assert any("the QID of the scenario card" in i.message for i in validate(scenario).issues)
+
+
+def test_a_scenario_card_is_named_after_its_scenario_id(scenario):
+    from episerve_specs import scenario_card_qid
+    name = "covid-delta"
+    for target in (scenario, scenario["kernel"], scenario["profile"]):
+        target["@id"] = scenario_card_qid(name)
+    scenario["kernel"]["primaryIdentifier"] = scenario_card_qid(name)
+    scenario["profile"]["name"] = name
+    assert [(i.path, i.severity) for i in validate(scenario).issues] == [("profile/name", "error")]
+
+
+def test_a_scenario_card_needs_its_component(scenario):
+    scenario["kernel"]["fdo:hasComponent"][0]["@id"] = "components/pathogen-card.json"
+    assert validate(scenario).errors
+
+
+def test_a_pathogen_card_component_does_not_make_a_scenario_card(scenario):
+    pathogen = load("pathogen-card.json")
+    scenario["kernel"]["fdo:hasComponent"] = pathogen["kernel"]["fdo:hasComponent"]
+    assert validate(scenario).errors
+
+
+def test_a_scenario_card_without_licence_gives_a_warning(scenario):
+    del scenario["profile"]["license"]
+    result = validate(scenario)
+    assert not result.errors
+    assert [i.path for i in result.issues if i.severity == "warning"] == ["profile/license"]

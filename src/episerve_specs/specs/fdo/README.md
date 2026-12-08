@@ -4,8 +4,8 @@
 
 The metadata record (`<QID>.fdo.json`) of an object on the EPISERVE platform: a
 **raw dataset**, a **processed dataset**, a **model run**, a **benchmark**, a
-**pathogen card** or a **model**. The platform's writers (dataset downloader, model runner,
-benchmark designer, the models sync) create it, and pathogen cards are written by hand; the sync flow, the DOIP server, the lineage view and the catalog read it.
+**pathogen card**, a **scenario card** or a **model**. The platform's writers (dataset downloader, model runner,
+benchmark designer, the models sync) create it, and pathogen and scenario cards are written by hand; the sync flow, the DOIP server, the lineage view and the catalog read it.
 
 The schema is at `https://api.episerve.zib.de/schemas/fdo/v1.json`. Documents may name it in
 `conformsTo` using the schema URL, an object with that URL as `@id`, or a list
@@ -55,6 +55,7 @@ timestamps may include fractional seconds and UTC offsets.
 | Kind | Recognised by | `provenance` requires | Profile |
 |---|---|---|---|
 | pathogen card (since 0.8.0) | `profile.additionalType: pathogen-card` | `prov:generatedAtTime`, `prov:wasAttributedTo`; `prov:wasDerivedFrom` is optional | `license` (warning if missing). The `@id` is derived from `profile.name` (see below) and has no `-raw` suffix, and one component is `components/pathogen-card.json`, with `conformsTo` naming the [pathogen-card](../pathogen_card/README.md) spec |
+| scenario card (since 0.19.0) | `profile.additionalType: scenario-card` | as a pathogen card | `license` (warning if missing). `profile.name` is `scenario-card-<scenario.id>`, the `@id` is derived from it (see below), and one component is `components/scenario-card.json`, with `conformsTo` naming the [scenario-card](../scenario_card/README.md) spec |
 | model (since 0.18.0) | `profile.@type: SoftwareApplication`; `kernel.digitalObjectType` is then `https://schema.org/SoftwareApplication` | `prov:generatedAtTime`, `prov:wasAttributedTo` | `url` (the image), `softwareVersion` (its tag), `codeRepository`, `license`, and `episerveModelCard` (`component: model-card.json`, `sha256`). The card is the component `components/model-card.json`, with `conformsTo` naming the [model-card](../model_card/README.md) spec. A model without a card has no component and gives a warning |
 | raw dataset | `@id` ends in `-raw` | `prov:generatedAtTime`, `prov:wasAttributedTo` | `url` (the source), `distribution`, `license`, `creditText`, `additionalType` (category) |
 | processed dataset | any other dataset | the same, and `prov:wasDerivedFrom`: `{"@id": <raw QID>, "prov:hadPrimarySource": <URL>}`, or a list of them for a dataset of several files | as raw |
@@ -76,26 +77,28 @@ names the component `benchmark-definition.json` and its checksum; the file follo
 definition is required, as the pathogen card's file is for a pathogen card; a benchmark
 record written by the platform names this spec in `conformsTo`. Older benchmark provenance can name source objects by bare QID.
 
-## Pathogen card identifiers
+## Pathogen and scenario card identifiers
 
-The QID of a pathogen card is derived from its `profile.name`: the SHA-256 of the
+The QID of a pathogen or scenario card is derived from its `profile.name`: the SHA-256 of the
 name modulo 10^13, written as 13 digits after `Q` (the formula of the model and
 dataset QIDs). Since 0.9.0 another QID is an error. Because the QID follows from
-the name, a card's name never changes.
+the name, a card's name never changes. A scenario card's name is `scenario-card-<scenario.id>`
+(another name is an error).
 
 ```python
-from episerve_specs import pathogen_card_qid
+from episerve_specs import pathogen_card_qid, scenario_card_qid
 
 pathogen_card_qid("pathogen-card-influenza-a")   # 'Q0591625990785'
+scenario_card_qid("scenario-card-covid-delta-homogeneous-1m")   # 'Q2455992909918'
 ```
 
 ## Warnings
 
 A record is valid with these, but something is likely missing: a component without `mediaType`, several
-components with the same file name, a dataset without `license`, `url` or `distribution`, a pathogen card
+components with the same file name, a dataset without `license`, `url` or `distribution`, a pathogen or scenario card
 without `license`, a benchmark that is not `immutable`, a model without a card.
 
 ## Examples
 
 `examples/` holds one record of each kind. The pathogen card record is invented;
-the others are taken from the platform.
+the scenario card record is that of the first scenario card; the others are taken from the platform.

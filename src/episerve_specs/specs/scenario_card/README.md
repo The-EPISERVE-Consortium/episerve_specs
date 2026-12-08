@@ -1,0 +1,140 @@
+# Scenario card, version 1
+
+**Since** package 0.19.0 · **Status:** draft
+
+A scenario card describes the world at the start of a simulation (t₀): which
+pathogen with which parameter values, which population and which initial state.
+It says nothing about how long to run, how many replicates or what to output;
+those come from the run request and the model card. It is written by hand as
+`components/scenario-card.json` of a scenario card object, whose metadata record
+follows the [`fdo`](../fdo/README.md) spec.
+
+The schema is at `https://api.episerve.zib.de/schemas/scenario-card/v1.json`; a
+card names it in `conformsTo`. Check a card with
+`episerve-validate scenario-card.json`.
+
+Optional values may be left out or set to `null`. Any other key is an error, so
+that typos do not pass unnoticed.
+
+A scenario card is an exact starting state for mechanistic models. It is not a set
+of assumptions in prose for models calibrated to data, as scenario modelling hubs
+use them.
+
+## Card
+
+| Key | Content | Required |
+|---|---|---|
+| `conformsTo` | the schema URL | yes |
+| `card` | `card_version` (e.g. `0.1.0`), `status` (`draft` or `published`) | yes |
+| `scenario` | what the scenario is (below) | yes |
+| `pathogen` | the pathogen and its parameter values (below) | yes |
+| `population` | size and initial state (below) | yes |
+
+## Scenario
+
+| Key | Content | Required |
+|---|---|---|
+| `id` | lower case letters, digits and hyphens; never changes, as the QID is derived from it | yes |
+| `name`, `description` | text | yes |
+| `start_date` | the date of t₀, day 0 of a run | yes |
+| `assumptions` | at least one plain sentence that says how results may be read, e.g. "No change in policy or behaviour after the start" | yes |
+| `data_cutoff` | the date of the data the values are derived from; the initial state usually lags it | no |
+| `purpose` | `decision_making`, `sensitivity_analysis`, `situational_awareness`, `horizon_scanning`, `forecasting` or `value_of_information` (after Runge et al., Epidemics 2024) | no |
+| `location` | `scheme`, `code`, `name`: `ags` (German regional key, 2 to 12 digits), `nuts` (EU region, e.g. `DE300`) or `iso3166` (country or subdivision, e.g. `DE` or `DE-BE`) | no |
+| `notes` | free text | no |
+
+## Pathogen
+
+The pathogen is either a pathogen card, pinned to one commit, or named in the scenario.
+
+| Key | With `card` | Without `card` |
+|---|---|---|
+| `card` | `qid`, `commit` (the lakeFS commit of `pathogen-cards` that holds the card) and `sha256` of `components/pathogen-card.json` at that commit | – |
+| `subtype` | optional: the `id` of a subtype of the card | not allowed |
+| `name` | not allowed: the card names the pathogen | required |
+| `ncbi_taxon`, `disease_icd11` | not allowed | optional |
+| `parameters` | records or values set by hand | values set by hand |
+
+The card is pinned by commit and checksum, not by `card_version`: the commit cannot
+change, the version is a label inside the file. A scenario does not follow updates
+of the card; newer estimates mean a new version of the scenario.
+
+`parameters` maps pathogen card parameters (`reproduction_number`, `latent_period`,
+… as in the [pathogen card](../pathogen_card/README.md)) to one of two kinds of value:
+
+| `type` | Keys | Meaning |
+|---|---|---|
+| `record` | `record` | a record of the pinned card, with the same `parameter` |
+| `manual` | `unit`, `summary` and/or `distribution`, `source`; `reproduction_type` for a `reproduction_number` | a value set by hand; `summary` and `distribution` are those of the pathogen card, and `source` says where it comes from (a citation, or "assumption" with a reason) |
+
+Uncertainty in `summary` or `distribution` is kept with the value.
+
+## Population
+
+| Key | Content | Required |
+|---|---|---|
+| `count` | number of people, at least 1 | yes |
+| `age_groups` | lower bounds of the age groups in years, ascending, starting at 0; the last group is open-ended, e.g. `[0, 5, 18, 65]` | no |
+| `age_shares` | with `age_groups`: the share of the population in each group, summing to 1 | with `age_groups` |
+| `initial` | for each state other than susceptible (`exposed`, `infectious`, `recovered`, `hospitalised`, `dead`): the fraction in that state. One number without `age_groups`; with them a list of one fraction per group, of that group | yes |
+
+Susceptible is what remains. Persons per age group and state are
+`count × share × fraction`, rounded by largest remainder so that they add up to
+`count`.
+
+```json
+"population": {
+  "count": 1000000,
+  "initial": { "exposed": 0.00002, "infectious": 0.00003 }
+}
+```
+
+## Errors
+
+Beyond the schema (types, allowed values, unknown keys):
+
+- a card together with `name`, `ncbi_taxon` or `disease_icd11`; neither card nor
+  `name`; a `subtype` without a card; a `record` without a card
+- for a value set by hand, the checks of a pathogen card record: the unit fits the
+  parameter, there is a value, `reproduction_type` is given for a reproduction
+  number and only there, numbers are finite and in range, and distribution
+  parameters are complete, positive and have a `derivation`
+- a location code that does not fit its scheme
+- age groups that do not start at 0 or do not increase; `age_groups` without
+  `age_shares` or the other way round, or of different length; shares that do not
+  sum to 1
+- an `initial` list without age groups, a number with them, or a list of the wrong
+  length; fractions of one age group (or of the population) that sum to more than 1;
+  no one in a state other than susceptible
+
+## Warnings
+
+- `data_cutoff` after `start_date`
+- for a value set by hand: a mean or median that differs by more than 10% from the
+  value its distribution implies
+
+## Checks against the pinned pathogen card
+
+`check_pathogen_card(scenario, card)` takes the card's document, found at the pinned
+commit with the pinned checksum (the catalog sync does this), and reports:
+
+| Check | Severity |
+|---|---|
+| a record that is not in the card, or is about another parameter | error |
+| a `subtype` that is not a subtype of the card | error |
+| a record of another subtype than `subtype` (records without subtype fit any) | error |
+| a record that is excluded or superseded | warning |
+| a published scenario that pins a draft card | warning |
+
+## Status
+
+A scenario is `draft` while it is in progress, and `published` when its author
+releases it. Until scenarios can be run on the platform, keeping them `draft` is
+advisable.
+
+## Examples
+
+- `examples/covid-delta-homogeneous-1m.json`: the SARS-CoV-2 card, subtype Delta,
+  two records and one value set by hand, one million people without age groups.
+- `examples/berlin-omicron-2022-08.json`: invented; no card, values set by hand,
+  Berlin by age group with immunity from earlier waves.

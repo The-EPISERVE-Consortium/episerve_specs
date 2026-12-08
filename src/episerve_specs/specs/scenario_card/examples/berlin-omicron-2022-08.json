@@ -1,0 +1,54 @@
+{
+  "conformsTo": "https://api.episerve.zib.de/schemas/scenario-card/v1.json",
+  "card": { "card_version": "0.1.0", "status": "draft" },
+  "scenario": {
+    "id": "berlin-omicron-2022-08",
+    "name": "Berlin, SARS-CoV-2 Omicron, August 2022",
+    "description": "An invented example of a scenario without a pathogen card: Berlin by age group, with immunity from earlier waves and values set by hand.",
+    "start_date": "2022-08-01",
+    "data_cutoff": "2022-07-29",
+    "assumptions": [
+      "Values are illustrative, not estimates.",
+      "No change in policy or behaviour after the start."
+    ],
+    "purpose": "situational_awareness",
+    "location": { "scheme": "ags", "code": "11000000", "name": "Berlin" }
+  },
+  "pathogen": {
+    "name": "SARS-CoV-2 Omicron BA.5",
+    "ncbi_taxon": "2697049",
+    "disease_icd11": "RA01",
+    "parameters": {
+      "reproduction_number": {
+        "type": "manual",
+        "unit": "1",
+        "reproduction_type": "basic",
+        "summary": { "mean": 8.0, "uncertainty": [{ "statistic": "mean", "level": 95, "limits": [6.0, 10.0] }] },
+        "source": "Assumption for this example."
+      },
+      "latent_period": {
+        "type": "manual",
+        "unit": "days",
+        "summary": { "mean": 3.0 },
+        "distribution": { "family": "gamma", "parameters": { "shape": 3.0, "scale": 1.0 }, "derivation": "approximated" },
+        "source": "Assumption for this example."
+      },
+      "infectious_period": {
+        "type": "manual",
+        "unit": "days",
+        "summary": { "mean": 5.0 },
+        "source": "Assumption for this example."
+      }
+    }
+  },
+  "population": {
+    "count": 3755251,
+    "age_groups": [0, 5, 18, 65],
+    "age_shares": [0.047, 0.118, 0.623, 0.212],
+    "initial": {
+      "exposed": [0.00001, 0.00002, 0.00002, 0.00001],
+      "infectious": [0.00001, 0.00003, 0.00003, 0.00001],
+      "recovered": [0.3, 0.35, 0.4, 0.3]
+    }
+  }
+}

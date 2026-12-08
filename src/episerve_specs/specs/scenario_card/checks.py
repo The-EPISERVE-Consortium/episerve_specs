@@ -1,0 +1,202 @@
+"""Scenario card checks that JSON Schema cannot express.
+
+Every function gets the whole document and must cope with a malformed one: the schema errors are
+reported separately, so a check only reports what it can see and skips values of the wrong type.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from datetime import date
+
+from ...result import Issue
+from ..pathogen_card import checks as pathogen
+
+STATES = ("exposed", "infectious", "recovered", "hospitalised", "dead")
+LOCATION_CODES = {
+    "ags": re.compile(r"^[0-9]{2}([0-9]{1,10})?$"),
+    "nuts": re.compile(r"^[A-Z]{2}[0-9A-Z]{0,3}$"),
+    "iso3166": re.compile(r"^[A-Z]{2}(-[0-9A-Z]{1,3})?$"),
+}
+_TOLERANCE = 1e-6
+_WITHOUT_CARD = ("name", "ncbi_taxon", "disease_icd11")
+
+
+def _dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _list(value) -> list:
+    return value if isinstance(value, list) else []
+
+
+def _text(value) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _number(value) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _error(path: str, message: str) -> Issue:
+    return Issue("error", path, message)
+
+
+def check_v1(document: dict) -> list[Issue]:
+    return _scenario(document) + _pathogen(document) + _population(document)
+
+
+def _scenario(document: dict) -> list[Issue]:
+    scenario = _dict(document.get("scenario"))
+    issues = []
+    try:
+        start = date.fromisoformat(scenario.get("start_date"))
+        cutoff = date.fromisoformat(scenario.get("data_cutoff"))
+    except (TypeError, ValueError):
+        start = cutoff = None
+    if start and cutoff and cutoff > start:
+        issues.append(Issue(
+            "warning", "scenario/data_cutoff",
+            "is after the start_date: the initial state uses data from after t0",
+        ))
+    location = _dict(scenario.get("location"))
+    pattern = LOCATION_CODES.get(location.get("scheme"))
+    code = location.get("code")
+    if pattern and isinstance(code, str) and not pattern.match(code):
+        issues.append(_error("scenario/location/code", f"{code!r} is not a {location['scheme']} code"))
+    return issues
+
+
+def _pathogen(document: dict) -> list[Issue]:
+    section = _dict(document.get("pathogen"))
+    has_card = isinstance(section.get("card"), dict)
+    issues = []
+    if has_card:
+        for key in _WITHOUT_CARD:
+            if section.get(key) is not None:
+                issues.append(_error(f"pathogen/{key}", "only without a card; with a card the pathogen is named there"))
+    else:
+        if not _text(section.get("name")):
+            issues.append(_error("pathogen/name", "required without a card"))
+        if section.get("subtype") is not None:
+            issues.append(_error("pathogen/subtype", "only with a card: it names a subtype of the card"))
+
+    for key, value in _dict(section.get("parameters")).items():
+        path = f"pathogen/parameters/{key}"
+        value = _dict(value)
+        if value.get("type") == "record" and not has_card:
+            issues.append(_error(f"{path}/record", "a record needs a pathogen card to look it up in"))
+        elif value.get("type") == "manual":
+            issues += _manual(path, key, value)
+    return issues
+
+
+def _manual(path: str, parameter: str, value: dict) -> list[Issue]:
+    """A value set by hand is checked like a record of a pathogen card."""
+    record = {
+        "parameter": parameter,
+        "unit": value.get("unit"),
+        "summary": value.get("summary"),
+        "distribution": value.get("distribution"),
+        "reproduction_type": value.get("reproduction_type"),
+    }
+    issues = []
+    for check in (pathogen._unit, pathogen._numbers, pathogen._has_value, pathogen._reproduction_type,
+                  pathogen._distribution, pathogen._agreement):
+        issues += check(path, record)
+    return issues
+
+
+def _population(document: dict) -> list[Issue]:
+    population = _dict(document.get("population"))
+    groups = population.get("age_groups")
+    shares = population.get("age_shares")
+    issues = []
+
+    bounds = [_number(v) for v in _list(groups)]
+    if isinstance(groups, list) and groups and None not in bounds:
+        if bounds[0] != 0:
+            issues.append(_error("population/age_groups/0", "the first age group starts at 0"))
+        if any(b <= a for a, b in zip(bounds, bounds[1:])):
+            issues.append(_error("population/age_groups", "the lower bounds must increase"))
+
+    has_groups = isinstance(groups, list) and bool(groups)
+    has_shares = isinstance(shares, list) and bool(shares)
+    if has_groups != has_shares:
+        missing = "age_shares" if has_groups else "age_groups"
+        issues.append(_error(f"population/{missing}", "age_groups and age_shares go together"))
+    elif has_groups and len(groups) != len(shares):
+        issues.append(_error("population/age_shares", f"{len(shares)} shares for {len(groups)} age groups"))
+    elif has_shares:
+        values = [_number(v) for v in shares]
+        if None not in values and abs(sum(values) - 1) > _TOLERANCE:
+            issues.append(_error("population/age_shares", f"sum to {sum(values):g}, not 1"))
+
+    count = len(groups) if has_groups else None
+    columns: list[list[float]] = []
+    positive = False
+    for state, value in _dict(population.get("initial")).items():
+        path = f"population/initial/{state}"
+        if isinstance(value, list):
+            if count is None:
+                issues.append(_error(path, "a list of fractions needs age_groups; without them give one number"))
+                continue
+            if len(value) != count:
+                issues.append(_error(path, f"{len(value)} fractions for {count} age groups"))
+                continue
+            fractions = [_number(v) for v in value]
+        else:
+            if count is not None:
+                issues.append(_error(path, "with age_groups give one fraction per age group"))
+                continue
+            fractions = [_number(value)]
+        if None in fractions:
+            continue
+        positive = positive or any(f > 0 for f in fractions)
+        columns.append(fractions)
+
+    for index, total in enumerate(sum(column) for column in zip(*columns)):
+        if total > 1 + _TOLERANCE:
+            where = f"age group {index} ({groups[index]}+)" if count is not None else "the population"
+            issues.append(_error("population/initial", f"the fractions of {where} sum to {total:g}, more than 1"))
+    if isinstance(population.get("initial"), dict) and columns and not positive:
+        issues.append(_error("population/initial", "no one is in a state other than susceptible: nothing would happen"))
+    return issues
+
+
+def check_pathogen_card(scenario: dict, card: dict) -> list[Issue]:
+    """Check a scenario against the pathogen card it pins (the document of components/pathogen-card.json).
+
+    The caller has already found the card at the pinned commit and checked its sha256.
+    """
+    section = _dict(scenario.get("pathogen"))
+    records = {r["id"]: r for r in _list(card.get("records")) if isinstance(r, dict) and isinstance(r.get("id"), str)}
+    subtypes = {s.get("id") for s in _list(card.get("subtypes")) if isinstance(s, dict)}
+    subtype = section.get("subtype")
+    issues = []
+    if isinstance(subtype, str) and subtype not in subtypes:
+        issues.append(_error("pathogen/subtype", f"{subtype!r} is not a subtype of the card"))
+    for key, value in _dict(section.get("parameters")).items():
+        value = _dict(value)
+        if value.get("type") != "record" or not isinstance(value.get("record"), str):
+            continue
+        path = f"pathogen/parameters/{key}/record"
+        record = records.get(value["record"])
+        if record is None:
+            issues.append(_error(path, f"{value['record']!r} is not a record of the card"))
+            continue
+        if record.get("parameter") != key:
+            issues.append(_error(path, f"{value['record']} is about {record.get('parameter')}, not {key}"))
+        if isinstance(subtype, str) and record.get("subtype") not in (None, subtype):
+            issues.append(_error(path, f"{value['record']} is about subtype {record.get('subtype')}, not {subtype}"))
+        if _text(record.get("excluded_reason")):
+            issues.append(Issue("warning", path, f"{value['record']} is excluded from the card: {record['excluded_reason']}"))
+        elif _text(record.get("superseded_by")):
+            issues.append(Issue("warning", path, f"{value['record']} is superseded by {record['superseded_by']}"))
+    if _dict(scenario.get("card")).get("status") == "published" and _dict(card.get("card")).get("status") != "published":
+        issues.append(Issue("warning", "pathogen/card", "a published scenario pins a pathogen card that is still a draft"))
+    return issues

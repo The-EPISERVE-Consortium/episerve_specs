@@ -1,0 +1,594 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://api.episerve.zib.de/schemas/scenario-card/v1.json",
+  "title": "EPISERVE scenario card, version 1",
+  "description": "The world at the start of a simulation (t0): which pathogen with which parameter values, which population and which initial state (components/scenario-card.json of a scenario card object). It says nothing about how long to run, how many replicates or what to output. Optional values may be left out or null; other keys are errors. Full text: README.md of this spec.",
+  "type": "object",
+  "required": [
+    "conformsTo",
+    "card",
+    "scenario",
+    "pathogen",
+    "population"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "conformsTo": {
+      "const": "https://api.episerve.zib.de/schemas/scenario-card/v1.json"
+    },
+    "card": {
+      "type": "object",
+      "required": [
+        "card_version",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "card_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "description": "Version of the card's content, e.g. 0.1.0."
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "published"
+          ],
+          "description": "draft: in progress or not reviewed; published: reviewed and released for use."
+        }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "description": "What the scenario is and how its results may be read.",
+      "required": [
+        "id",
+        "name",
+        "description",
+        "start_date",
+        "assumptions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "Never changes: the QID is derived from it (profile.name scenario-card-<id>). Lower case letters, digits and hyphens."
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "description": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "start_date": {
+          "type": "string",
+          "format": "date",
+          "description": "The date of t0, day 0 of a run."
+        },
+        "data_cutoff": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The date of the data the values are derived from; the initial state usually lags it."
+        },
+        "assumptions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "description": "Plain sentences that say how results may be read, e.g. 'No change in policy or behaviour after the start'."
+        },
+        "purpose": {
+          "enum": [
+            "decision_making",
+            "sensitivity_analysis",
+            "situational_awareness",
+            "horizon_scanning",
+            "forecasting",
+            "value_of_information",
+            null
+          ],
+          "description": "The purpose of the scenario, after Runge et al. (Epidemics 2024)."
+        },
+        "location": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "scheme",
+            "code"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "scheme": {
+              "enum": [
+                "ags",
+                "nuts",
+                "iso3166"
+              ],
+              "description": "ags: German official regional key; nuts: EU NUTS region; iso3166: country or subdivision code."
+            },
+            "code": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "pathogen": {
+      "type": "object",
+      "description": "The pathogen and its parameter values: from records of a pinned pathogen card, or set by hand.",
+      "required": [
+        "parameters"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "card": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "qid",
+            "commit",
+            "sha256"
+          ],
+          "additionalProperties": false,
+          "description": "The pathogen card, pinned to one lakeFS commit of the pathogen-cards repository.",
+          "properties": {
+            "qid": {
+              "type": "string",
+              "pattern": "^Q[0-9]{13}$"
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "description": "lakeFS commit of pathogen-cards that holds the card."
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "description": "SHA-256 of components/pathogen-card.json at that commit."
+            }
+          }
+        },
+        "subtype": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Only with card: the id of a subtype of the card."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Only without card (then required): the pathogen's name."
+        },
+        "ncbi_taxon": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]+$",
+          "description": "Only without card: NCBI Taxonomy ID."
+        },
+        "disease_icd11": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Only without card: ICD-11 code of the disease."
+        },
+        "parameters": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "incubation_period",
+              "latent_period",
+              "infectious_period",
+              "generation_time",
+              "serial_interval",
+              "onset_to_hospitalisation",
+              "onset_to_death",
+              "onset_to_discharge",
+              "onset_to_ventilation",
+              "hospitalisation_to_death",
+              "hospitalisation_to_discharge",
+              "notification_to_death",
+              "notification_to_discharge",
+              "hospitalisation_to_icu",
+              "icu_length_of_stay",
+              "ventilation_duration",
+              "hospital_length_of_stay",
+              "reproduction_number",
+              "offspring_distribution",
+              "case_fatality_risk",
+              "hospitalisation_risk",
+              "icu_risk",
+              "ventilation_risk",
+              "hospital_fatality_risk",
+              "icu_fatality_risk",
+              "ventilation_fatality_risk",
+              "presymptomatic_transmission_proportion"
+            ]
+          },
+          "description": "Keys are pathogen card parameters; each value is a record of the card or a value set by hand.",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/recordValue"
+              },
+              {
+                "$ref": "#/$defs/manualValue"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "population": {
+      "type": "object",
+      "required": [
+        "count",
+        "initial"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "age_groups": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "description": "Lower bounds of the age groups in years, ascending, from 0; the last group is open-ended."
+        },
+        "age_shares": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "Share of the population in each age group; sums to 1."
+        },
+        "initial": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "enum": [
+              "exposed",
+              "infectious",
+              "recovered",
+              "hospitalised",
+              "dead"
+            ]
+          },
+          "description": "For each state other than susceptible, the fraction of the population (or, with age_groups, of each age group) in that state. Susceptible is what remains.",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "recordValue": {
+      "type": "object",
+      "required": [
+        "type",
+        "record"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "record"
+        },
+        "record": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "The id of a record of the pinned card."
+        }
+      }
+    },
+    "manualValue": {
+      "type": "object",
+      "required": [
+        "type",
+        "unit",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "manual"
+        },
+        "unit": {
+          "enum": [
+            "days",
+            "1",
+            "%"
+          ]
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        },
+        "distribution": {
+          "$ref": "#/$defs/distribution"
+        },
+        "reproduction_type": {
+          "enum": [
+            "basic",
+            "effective",
+            "mixed",
+            null
+          ],
+          "description": "For a reproduction_number only, and required there."
+        },
+        "source": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Where the value comes from: a citation, or 'assumption' with a reason."
+        }
+      }
+    },
+    "summary": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mean": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Mean."
+        },
+        "median": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Median."
+        },
+        "sd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Standard deviation between cases.",
+          "minimum": 0
+        },
+        "dispersion": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Dispersion factor as the source defines it."
+        },
+        "quantiles": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Spread between cases: percentage (0-100) to value.",
+          "propertyNames": {
+            "pattern": "^(100(\\.0+)?|[0-9]{1,2}(\\.[0-9]+)?)$"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "range": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Smallest and largest value observed.",
+          "required": [
+            "lower",
+            "upper"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "lower": {
+              "type": "number"
+            },
+            "upper": {
+              "type": "number"
+            }
+          }
+        },
+        "uncertainty": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "Uncertainty of the estimated statistics.",
+          "items": {
+            "type": "object",
+            "required": [
+              "statistic",
+              "limits"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "statistic": {
+                "enum": [
+                  "mean",
+                  "median",
+                  "sd",
+                  "dispersion"
+                ]
+              },
+              "type": {
+                "enum": [
+                  "confidence_interval",
+                  "credible_interval",
+                  null
+                ],
+                "description": "Kind of interval, if the source says."
+              },
+              "level": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 100,
+                "description": "Coverage in percent, e.g. 95."
+              },
+              "limits": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Lower and upper limit."
+              }
+            }
+          }
+        }
+      }
+    },
+    "distribution": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "family"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "enum": [
+            "lnorm",
+            "gamma",
+            "weibull",
+            "nbinom"
+          ],
+          "description": "lnorm (meanlog, sdlog), gamma and weibull (shape, scale), nbinom (mean, k)."
+        },
+        "parameters": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "All parameters of the family, or none."
+        },
+        "parameter_uncertainty": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "Uncertainty of the distribution parameters.",
+          "items": {
+            "type": "object",
+            "required": [
+              "parameter",
+              "limits"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "parameter": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "confidence_interval",
+                  "credible_interval",
+                  null
+                ],
+                "description": "Kind of interval, if the source says."
+              },
+              "level": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 100,
+                "description": "Coverage in percent, e.g. 95."
+              },
+              "limits": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Lower and upper limit."
+              }
+            }
+          }
+        },
+        "derivation": {
+          "enum": [
+            "reported",
+            "converted",
+            "approximated",
+            "fitted",
+            null
+          ],
+          "description": "How the parameters were obtained; required with parameters."
+        }
+      }
+    }
+  }
+}

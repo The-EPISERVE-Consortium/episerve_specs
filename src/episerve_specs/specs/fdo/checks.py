@@ -27,8 +27,23 @@ def pathogen_card_qid(name: str) -> str:
     Raises:
         ValueError: ``name`` is not a non-blank string that can be encoded as UTF-8.
     """
+    return _qid_of(name, "a pathogen card")
+
+
+def scenario_card_qid(name: str) -> str:
+    """The QID of the scenario card with this ``profile.name`` (``scenario-card-<scenario.id>``).
+
+    The same formula as ``pathogen_card_qid``; a scenario's id, and so its name, must not change.
+
+    Raises:
+        ValueError: ``name`` is not a non-blank string that can be encoded as UTF-8.
+    """
+    return _qid_of(name, "a scenario card")
+
+
+def _qid_of(name: str, what: str) -> str:
     if not isinstance(name, str) or not name.strip():
-        raise ValueError("a pathogen card needs a non-blank name")
+        raise ValueError(f"{what} needs a non-blank name")
     digest = hashlib.sha256(name.encode("utf-8")).hexdigest()
     return f"Q{int(digest, 16) % 10**13:013d}"
 
@@ -46,7 +61,7 @@ def detect(document) -> str | None:
 
 
 def kind_of(fdo: dict) -> str:
-    """``run``, ``benchmark``, ``card``, ``model``, ``raw`` or ``processed``: what the object is, from what it carries."""
+    """``run``, ``benchmark``, ``card``, ``scenario``, ``model``, ``raw`` or ``processed``: what the object is, from what it carries."""
     if "prov:wasGeneratedBy" in fdo or _dict(fdo.get("provenance")).get("@type") == "prov:Activity":
         return "run"
     profile = _dict(fdo.get("profile"))
@@ -56,6 +71,8 @@ def kind_of(fdo: dict) -> str:
         return "benchmark"
     if profile.get("additionalType") == "pathogen-card":
         return "card"
+    if profile.get("additionalType") == "scenario-card":
+        return "scenario"
     return "raw" if str(fdo.get("@id", "")).endswith("-raw") else "processed"
 
 
@@ -76,20 +93,22 @@ def _identity(fdo: dict, kind: str) -> list[Issue]:
         return [Issue("error", "@id", "the identifiers differ: " + ", ".join(f"{k} = {v}" for k, v in ids.items()))]
     issues = []
     if kind == "card":
-        issues += _card_qid(fdo.get("@id"), profile.get("name"))
+        issues += _card_qid(fdo.get("@id"), profile.get("name"), pathogen_card_qid, "pathogen card")
+    if kind == "scenario":
+        issues += _card_qid(fdo.get("@id"), profile.get("name"), scenario_card_qid, "scenario card")
     if kind == "benchmark" and kernel.get("immutable") is False:
         issues.append(Issue("warning", "kernel/immutable", "a benchmark is finalized and should be immutable"))
     return issues
 
 
-def _card_qid(qid, name) -> list[Issue]:
+def _card_qid(qid, name, formula, what: str) -> list[Issue]:
     try:
-        expected = pathogen_card_qid(name)
+        expected = formula(name)
     except ValueError:
         return []  # a missing or malformed name is reported by the schema
     if qid == expected:
         return []
-    return [Issue("error", "@id", f"the QID of the pathogen card named {name!r} is {expected}, not {qid!r}")]
+    return [Issue("error", "@id", f"the QID of the {what} named {name!r} is {expected}, not {qid!r}")]
 
 
 def _components(fdo: dict, kind: str) -> list[Issue]:
@@ -122,6 +141,10 @@ def _profile(fdo: dict, kind: str) -> list[Issue]:
             issues.append(Issue("warning", "profile/distribution", "missing; the download location is not recorded"))
     if kind == "card" and not profile.get("license"):
         issues.append(Issue("warning", "profile/license", "missing; the catalog shows the pathogen card without a licence"))
+    if kind == "scenario" and not profile.get("license"):
+        issues.append(Issue("warning", "profile/license", "missing; the catalog shows the scenario card without a licence"))
+    if kind == "scenario" and isinstance(profile.get("name"), str) and not profile["name"].startswith("scenario-card-"):
+        issues.append(Issue("error", "profile/name", "a scenario card is named scenario-card-<scenario.id>"))
     if kind == "model" and "episerveModelCard" not in profile:
         issues.append(Issue("warning", "profile/episerveModelCard",
                             "the model has no card; the catalog shows it without task, parameters and outputs"))
