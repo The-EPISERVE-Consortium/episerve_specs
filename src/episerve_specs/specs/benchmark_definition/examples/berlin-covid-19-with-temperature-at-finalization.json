@@ -1,0 +1,171 @@
+{
+  "benchmark": {
+    "component_name": "COVID-19-Faelle_7-Tage-Inzidenz_Bundeslaender.parquet",
+    "covariates": [
+      {
+        "aggregation": "mean",
+        "columns": [
+          "temperature_2m_mean (°C)",
+          "temperature_2m_max (°C)",
+          "temperature_2m_min (°C)"
+        ],
+        "dataset_qid": "Q6940002821235",
+        "date_column": "time",
+        "filters": [],
+        "name": "wetter"
+      }
+    ],
+    "created_at": "2026-10-17 21:55:47",
+    "data_commit": "da311f1908de978c33133f7983fd49df59570a1335fcd1effc1b5ead76fc68e3",
+    "dataset_qid": "Q1679286399912",
+    "date_column": "Meldedatum",
+    "description": "Daily 7-day COVID-19 incidence for Berlin (all ages), forecast for the two months after one year of history, with the daily Berlin temperature (mean, min, max) as a second source.",
+    "filters": [
+      [
+        "Bundesland_id",
+        "11"
+      ],
+      [
+        "Altersgruppe",
+        "00+"
+      ]
+    ],
+    "finalized_at": "2026-10-17 21:58:30",
+    "history_end": "2022-07-31",
+    "history_start": "2021-08-01",
+    "id": 3,
+    "input_filename": "input.parquet",
+    "name": "Berlin COVID-19 7-day incidence with temperature, 2 months",
+    "prediction_length": 61,
+    "retired_at": null,
+    "target_column": "Inzidenz_7-Tage",
+    "test_end": "2022-09-30",
+    "test_start": "2022-08-01",
+    "truth_points": 61
+  },
+  "conformsTo": "https://api.episerve.zib.de/schemas/benchmark-definition/v1.json",
+  "exported_at": "2026-10-17T21:58:30+00:00",
+  "generated_files": {
+    "branch": "main",
+    "input": {
+      "columns": [
+        "Meldedatum",
+        "Inzidenz_7-Tage",
+        "wetter__temperature_2m_mean_C",
+        "wetter__temperature_2m_max_C",
+        "wetter__temperature_2m_min_C"
+      ],
+      "component": "input.parquet",
+      "first_date": "2021-08-01",
+      "last_date": "2022-07-31",
+      "qid": "Q1792274309877",
+      "rows": 365,
+      "sha256": "97a4c98c6767ceb40e1f54a8ee0e423cbbb42654044e891569c39accebd8e294"
+    },
+    "qid": "Q1792274309877",
+    "reference": {
+      "columns": [
+        "Meldedatum",
+        "Inzidenz_7-Tage"
+      ],
+      "component": "reference.parquet",
+      "qid": "Q1792274309877",
+      "rows": 61,
+      "sha256": "e8d63422c2b8ff77f6e320156ddcf3f3a36aa8c3e0f72e5c69218009765e53ca"
+    },
+    "repo": "benchmarks",
+    "sources": [
+      {
+        "component": "COVID-19-Faelle_7-Tage-Inzidenz_Bundeslaender.parquet",
+        "qid": "Q1679286399912",
+        "role": "target"
+      },
+      {
+        "component": "forecast.parquet",
+        "qid": "Q6940002821235",
+        "role": "wetter"
+      }
+    ],
+    "version": 3
+  },
+  "generator": {
+    "materializer_version": 1,
+    "name": "episerve-api-server",
+    "pandas": "3.1.1",
+    "pyarrow": "26.0.1",
+    "python": "3.11.18"
+  },
+  "kind": "episerve.benchmark-definition",
+  "recipe": {
+    "code": "import duckdb, numpy as np, pandas as pd\n\nCOMMIT = 'da311f1908de978c33133f7983fd49df59570a1335fcd1effc1b5ead76fc68e3'      # every source is read at this lakeFS commit\nHISTORY_END = '2022-07-31'\n\n# sources\ntarget = pd.read_parquet('https://doip.episerve.zib.de/doip/retrieve/Q1679286399912/COVID-19-Faelle_7-Tage-Inzidenz_Bundeslaender.parquet' + f'?version={COMMIT}')\ncov0 = pd.read_parquet('https://doip.episerve.zib.de/doip/retrieve/Q6940002821235/forecast.parquet' + f'?version={COMMIT}')\n\n# target series between two dates (see the rules above)\ndef series(start, end):\n    df = duckdb.sql(f\"\"\"\n        SELECT TRY_CAST(\"Meldedatum\" AS DATE) AS date, TRY_CAST(\"Inzidenz_7-Tage\" AS DOUBLE) AS truth\n        FROM target\n        WHERE TRY_CAST(\"Meldedatum\" AS DATE) BETWEEN DATE '{start}' AND DATE '{end}'\n          AND CAST(\"Bundesland_id\" AS VARCHAR) = '11'\n          AND CAST(\"Altersgruppe\" AS VARCHAR) = '00+'\n          AND isfinite(TRY_CAST(\"Inzidenz_7-Tage\" AS DOUBLE))\n        ORDER BY 1\"\"\").df()\n    assert not df[\"date\"].duplicated().any(), \"several observations per date; add a filter\"\n    return df.assign(date=pd.to_datetime(df[\"date\"]))\n\nhistory = series('2021-08-01', HISTORY_END)\nreference = series('2022-08-01', '2022-09-30')\ngrid = pd.DatetimeIndex(history['date'])\ninput_df = pd.DataFrame({'Meldedatum': history['date'].dt.date, 'Inzidenz_7-Tage': history['truth']})\n\n# covariate 'wetter': rows after the previous grid date and up to each date, combined by mean\nrows = pd.DataFrame({'date': pd.to_datetime(cov0['time'], errors='coerce').dt.normalize()})\nfor c in ['temperature_2m_mean (°C)', 'temperature_2m_max (°C)', 'temperature_2m_min (°C)']:\n    rows[c] = pd.to_numeric(cov0[c], errors='coerce')\nrows = rows[rows['date'].notna() & (rows['date'] <= HISTORY_END)]\nstep = grid.to_series().diff().dropna().median() if len(grid) > 1 else pd.Timedelta(days=1)\nslot = np.searchsorted(grid.values, rows['date'].values, side='left')\nkeep = (slot < len(grid)) & (rows['date'].values > (grid[0] - step).to_datetime64())\nagg = rows[keep].assign(slot=slot[keep]).groupby('slot')[['temperature_2m_mean (°C)', 'temperature_2m_max (°C)', 'temperature_2m_min (°C)']].mean().reindex(range(len(grid)))\nfor c, out in zip(['temperature_2m_mean (°C)', 'temperature_2m_max (°C)', 'temperature_2m_min (°C)'], ['wetter__temperature_2m_mean_C', 'wetter__temperature_2m_max_C', 'wetter__temperature_2m_min_C']):\n    input_df[out] = agg[c].to_numpy()\n\nreference_df = pd.DataFrame({'Meldedatum': reference['date'].dt.date, 'Inzidenz_7-Tage': reference['truth']})\ninput_df.to_parquet('input.parquet', index=False)\nreference_df.to_parquet('reference.parquet', index=False)   # same content; the file hash can differ with another pyarrow version",
+    "commit": "da311f1908de978c33133f7983fd49df59570a1335fcd1effc1b5ead76fc68e3",
+    "merge": [
+      {
+        "columns": [
+          "wetter__temperature_2m_mean_C",
+          "wetter__temperature_2m_max_C",
+          "wetter__temperature_2m_min_C"
+        ],
+        "covariate": "wetter",
+        "joined_to": "the target's 365 dates",
+        "rule": "rows with time after the previous target date and up to the date itself, combined by mean into that date; nothing is filled in, rows after 2022-07-31 are never used"
+      }
+    ],
+    "rules": [
+      "Dates and the target are cast with TRY_CAST (to date and to double); rows that do not convert, and target values that are not finite (NaN, +/-inf), are dropped.",
+      "Filters compare the column as text (CAST(column AS VARCHAR) = 'value'); all filters of a source are combined with AND.",
+      "Both ends of each window are inclusive.",
+      "At most one row per date is allowed in the target series; otherwise finalizing fails and a filter has to be added."
+    ],
+    "sources": [
+      {
+        "catalog": "https://data.episerve.zib.de/dataset/q1679286399912",
+        "columns": [
+          "Inzidenz_7-Tage"
+        ],
+        "date_column": "Meldedatum",
+        "file": "COVID-19-Faelle_7-Tage-Inzidenz_Bundeslaender.parquet",
+        "filters": [
+          "Bundesland_id = '11'",
+          "Altersgruppe = '00+'"
+        ],
+        "qid": "Q1679286399912",
+        "role": "target",
+        "url": "https://doip.episerve.zib.de/doip/retrieve/Q1679286399912/COVID-19-Faelle_7-Tage-Inzidenz_Bundeslaender.parquet?version=da311f1908de978c33133f7983fd49df59570a1335fcd1effc1b5ead76fc68e3"
+      },
+      {
+        "catalog": "https://data.episerve.zib.de/dataset/q6940002821235",
+        "columns": [
+          "temperature_2m_mean (°C)",
+          "temperature_2m_max (°C)",
+          "temperature_2m_min (°C)"
+        ],
+        "date_column": "time",
+        "file": "forecast.parquet",
+        "filters": [
+          "none"
+        ],
+        "qid": "Q6940002821235",
+        "role": "wetter",
+        "url": "https://doip.episerve.zib.de/doip/retrieve/Q6940002821235/forecast.parquet?version=da311f1908de978c33133f7983fd49df59570a1335fcd1effc1b5ead76fc68e3"
+      }
+    ],
+    "windows": [
+      {
+        "content": "target and covariates",
+        "file": "input.parquet",
+        "from": "2021-08-01",
+        "rows": 365,
+        "to": "2022-07-31"
+      },
+      {
+        "content": "target only",
+        "file": "reference.parquet",
+        "from": "2022-08-01",
+        "rows": 61,
+        "to": "2022-09-30"
+      }
+    ]
+  },
+  "schema_version": 1
+}

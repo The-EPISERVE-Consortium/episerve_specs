@@ -61,7 +61,8 @@ A benchmark's `episerveBenchmark` metadata contains its `id`, `data_commit`,
 and `files`. Both `files.input` and `files.reference` require a `component`
 name, `sha256` checksum, `rows` count, and `columns` list. A
 `files.definition` entry is optional and requires its component name and checksum
-when present. Older benchmark provenance can name source objects by bare QID.
+when present. The file it names follows the
+[`benchmark-definition`](../benchmark_definition/README.md) spec. Older benchmark provenance can name source objects by bare QID.
 
 ## Pathogen card identifiers
 

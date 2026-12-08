@@ -1,0 +1,119 @@
+{
+  "benchmark": {
+    "component_name": "amelag_aggregierte_kurve.parquet",
+    "covariates": [],
+    "created_at": "2026-10-16 22:46:04",
+    "data_commit": "95e3aa463de8fa9d4b800f750a79cfef3bf5e7e8e7716d07d0ebd19c826a88f8",
+    "dataset_qid": "Q9493814122238",
+    "date_column": "datum",
+    "description": "Weekly averaged, normalised SARS-CoV-2 viral load in German wastewater (AMELAG), measured as copies per person equivalent. Forecasts are scored over a rolling 8-week horizon (test range 2026-08-19 to 2026-10-07) after a 7-day model warm-up from the history cut-off. Target: viruslast_normalisiert; the single series typ = SARS-CoV-2. Ranking metric: interval score (lower is better), with MAE, RMSE and 80% coverage reported alongside. Intended as a standard benchmark for evaluating zero-shot wastewater forecasting models.",
+    "filters": [
+      [
+        "typ",
+        "SARS-CoV-2"
+      ]
+    ],
+    "finalized_at": "2026-10-16 22:46:17",
+    "history_end": "2026-08-12",
+    "history_start": null,
+    "id": 1,
+    "input_filename": "input.parquet",
+    "name": "AMELAG SARS-CoV-2, 8 Wochen",
+    "prediction_length": 8,
+    "retired_at": null,
+    "target_column": "viruslast_normalisiert",
+    "test_end": "2026-10-07",
+    "test_start": "2026-08-19",
+    "truth_points": 8
+  },
+  "conformsTo": "https://api.episerve.zib.de/schemas/benchmark-definition/v1.json",
+  "exported_at": "2026-12-08T12:00:00+00:00",
+  "generated_files": {
+    "branch": "main",
+    "commit": "716fc247f10af8568b79f32e8c0ce6ce06b94c53bce5ade61045a251c87fa28e",
+    "input": {
+      "columns": [
+        "datum",
+        "viruslast_normalisiert"
+      ],
+      "component": "input.parquet",
+      "first_date": "2022-03-02",
+      "last_date": "2026-08-12",
+      "qid": "Q1792271371429",
+      "rows": 233,
+      "sha256": "ed4d97915559546ffb36f73e8b6ad410e3d82d2d3ec0e4d8e6d353465bcb1aac"
+    },
+    "qid": "Q1792271371429",
+    "reference": {
+      "columns": [
+        "datum",
+        "viruslast_normalisiert"
+      ],
+      "component": "reference.parquet",
+      "qid": "Q1792271371429",
+      "rows": 8,
+      "sha256": "094059285c4519bf018f314bf4924cd7344d2d368c065d7fc71b60aabf243d06"
+    },
+    "repo": "benchmarks",
+    "sources": [
+      {
+        "component": "amelag_aggregierte_kurve.parquet",
+        "qid": "Q9493814122238",
+        "role": "target"
+      }
+    ],
+    "version": 3
+  },
+  "generator": {
+    "materializer_version": 1,
+    "name": "episerve-api-server",
+    "pandas": "3.1.1",
+    "pyarrow": "26.0.1",
+    "python": "3.11.18"
+  },
+  "kind": "episerve.benchmark-definition",
+  "recipe": {
+    "code": "import duckdb, numpy as np, pandas as pd\n\nCOMMIT = '95e3aa463de8fa9d4b800f750a79cfef3bf5e7e8e7716d07d0ebd19c826a88f8'      # every source is read at this lakeFS commit\nHISTORY_END = '2026-08-12'\n\n# sources\ntarget = pd.read_parquet('https://doip.episerve.zib.de/doip/retrieve/Q9493814122238/amelag_aggregierte_kurve.parquet' + f'?version={COMMIT}')\n\n# target series between two dates (see the rules above)\ndef series(start, end):\n    df = duckdb.sql(f\"\"\"\n        SELECT TRY_CAST(\"datum\" AS DATE) AS date, TRY_CAST(\"viruslast_normalisiert\" AS DOUBLE) AS truth\n        FROM target\n        WHERE TRY_CAST(\"datum\" AS DATE) BETWEEN DATE '{start}' AND DATE '{end}'\n          AND CAST(\"typ\" AS VARCHAR) = 'SARS-CoV-2'\n          AND isfinite(TRY_CAST(\"viruslast_normalisiert\" AS DOUBLE))\n        ORDER BY 1\"\"\").df()\n    assert not df[\"date\"].duplicated().any(), \"several observations per date; add a filter\"\n    return df.assign(date=pd.to_datetime(df[\"date\"]))\n\nhistory = series('1900-01-01', HISTORY_END)\nreference = series('2026-08-19', '2026-10-07')\ngrid = pd.DatetimeIndex(history['date'])\ninput_df = pd.DataFrame({'datum': history['date'].dt.date, 'viruslast_normalisiert': history['truth']})\n\nreference_df = pd.DataFrame({'datum': reference['date'].dt.date, 'viruslast_normalisiert': reference['truth']})\ninput_df.to_parquet('input.parquet', index=False)\nreference_df.to_parquet('reference.parquet', index=False)   # same content; the file hash can differ with another pyarrow version",
+    "commit": "95e3aa463de8fa9d4b800f750a79cfef3bf5e7e8e7716d07d0ebd19c826a88f8",
+    "merge": [],
+    "rules": [
+      "Dates and the target are cast with TRY_CAST (to date and to double); rows that do not convert, and target values that are not finite (NaN, +/-inf), are dropped.",
+      "Filters compare the column as text (CAST(column AS VARCHAR) = 'value'); all filters of a source are combined with AND.",
+      "Both ends of each window are inclusive.",
+      "At most one row per date is allowed in the target series; otherwise finalizing fails and a filter has to be added."
+    ],
+    "sources": [
+      {
+        "catalog": "https://data.episerve.zib.de/dataset/q9493814122238",
+        "columns": [
+          "viruslast_normalisiert"
+        ],
+        "date_column": "datum",
+        "file": "amelag_aggregierte_kurve.parquet",
+        "filters": [
+          "typ = 'SARS-CoV-2'"
+        ],
+        "qid": "Q9493814122238",
+        "role": "target",
+        "url": "https://doip.episerve.zib.de/doip/retrieve/Q9493814122238/amelag_aggregierte_kurve.parquet?version=95e3aa463de8fa9d4b800f750a79cfef3bf5e7e8e7716d07d0ebd19c826a88f8"
+      }
+    ],
+    "windows": [
+      {
+        "content": "target",
+        "file": "input.parquet",
+        "from": "2022-03-02",
+        "rows": 233,
+        "to": "2026-08-12"
+      },
+      {
+        "content": "target only",
+        "file": "reference.parquet",
+        "from": "2026-08-19",
+        "rows": 8,
+        "to": "2026-10-07"
+      }
+    ]
+  },
+  "schema_version": 1
+}
