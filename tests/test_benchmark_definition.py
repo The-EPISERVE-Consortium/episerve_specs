@@ -186,3 +186,24 @@ def test_a_covariate_named_target_is_an_error(covariates):
     result = validate(covariates, spec="benchmark-definition")
     assert not result.valid
     assert any("cannot be named so" in m for m in messages(result))
+
+
+@pytest.mark.parametrize("name", ["Target", "TARGET"])
+def test_a_covariate_named_target_in_any_case_is_an_error(covariates, name):
+    covariates["benchmark"]["covariates"][0]["name"] = name
+    result = validate(covariates, spec="benchmark-definition")
+    assert any("cannot be named so" in m for m in messages(result))
+
+
+def test_covariate_names_differing_only_in_case_are_an_error(covariates):
+    first = covariates["benchmark"]["covariates"][0]
+    covariates["benchmark"]["covariates"].append(dict(first, name=first["name"].upper()))
+    result = validate(covariates, spec="benchmark-definition")
+    paths = [i.path for i in result.errors if "already named" in i.message]
+    assert paths == [f"benchmark/covariates/{len(covariates['benchmark']['covariates']) - 1}/name"]
+
+
+def test_the_error_names_the_covariate_by_its_place_in_the_list(covariates):
+    covariates["benchmark"]["covariates"] = [None, dict(covariates["benchmark"]["covariates"][0], name="target")]
+    result = validate(covariates, spec="benchmark-definition")
+    assert [i.path for i in result.errors if "cannot be named so" in i.message] == ["benchmark/covariates/1/name"]

@@ -78,7 +78,7 @@ Errors:
 
 - `input` and `reference` belong to the generated object (`qid`) and have their fixed names;
   each contains the date and the target column, and no column twice;
-- `input.parquet` contains the columns of every covariate; covariate names are unique and none is `target`;
+- `input.parquet` contains the columns of every covariate; covariate names are unique and none is `target`, case aside;
 - `sources` has exactly one `target`, which is `benchmark.dataset_qid` with `benchmark.component_name`,
   and one source per covariate;
 - `test_start` ≤ `test_end`, `history_end` < `test_start`, `history_start` ≤ `history_end`;

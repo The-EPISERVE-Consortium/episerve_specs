@@ -70,13 +70,21 @@ def _check_covariates(benchmark: dict, files: dict) -> list[Issue]:
     covariates = benchmark.get("covariates")
     if not isinstance(covariates, list):
         return issues
-    names = [c.get("name") for c in covariates if isinstance(c, dict)]
-    for name in {n for n in names if isinstance(n, str) and names.count(n) > 1}:
-        issues.append(Issue("error", "benchmark/covariates", f"two covariates are named {name!r}"))
-    for i, name in enumerate(names):
-        if name == "target":
+    # Names are compared ignoring case, as the API server does: they become column names.
+    seen = {}
+    for i, covariate in enumerate(covariates):
+        name = covariate.get("name") if isinstance(covariate, dict) else None
+        if not isinstance(name, str):
+            continue
+        key = name.lower()
+        if key == "target":
             issues.append(Issue("error", f"benchmark/covariates/{i}/name",
                                 "'target' is the target source's role; a covariate cannot be named so"))
+        elif key in seen:
+            issues.append(Issue("error", f"benchmark/covariates/{i}/name",
+                                f"covariate {seen[key]} is already named {name!r} (case aside)"))
+        else:
+            seen[key] = i
     columns = _dict(files.get("input")).get("columns")
     if not isinstance(columns, list):
         return issues
