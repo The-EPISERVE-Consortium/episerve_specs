@@ -20,7 +20,8 @@
       {
         "@id": "components/pathogen-card.json",
         "componentId": "pathogen-card.json",
-        "mediaType": "application/json"
+        "mediaType": "application/json",
+        "conformsTo": "https://api.episerve.zib.de/schemas/pathogen-card/v1.json"
       }
     ]
   },

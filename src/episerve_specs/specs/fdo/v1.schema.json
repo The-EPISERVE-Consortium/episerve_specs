@@ -194,7 +194,8 @@
           "description": "Unique within the object: '#<componentId>' next to a single file, or the file's path below the object ('components/...')."
         },
         "componentId": { "type": "string", "minLength": 1, "description": "The file name; what DOIP and the API address the component by." },
-        "mediaType": { "type": "string", "pattern": "^[a-z]+/[A-Za-z0-9.+_-]+$" }
+        "mediaType": { "type": "string", "pattern": "^[a-z]+/[A-Za-z0-9.+_-]+$" },
+        "conformsTo": { "type": "string", "format": "uri", "description": "The spec the file follows, when it has one." }
       }
     },
 
@@ -234,22 +235,24 @@
     },
 
     "pathogenCardComponent": {
-      "description": "The file of a pathogen card, following the pathogen-card spec.",
+      "description": "The file of a pathogen card, following the pathogen-card spec, which it names in conformsTo.",
       "type": "object",
-      "required": ["@id", "componentId"],
+      "required": ["@id", "componentId", "conformsTo"],
       "properties": {
         "@id": { "const": "components/pathogen-card.json" },
-        "componentId": { "const": "pathogen-card.json" }
+        "componentId": { "const": "pathogen-card.json" },
+        "conformsTo": { "const": "https://api.episerve.zib.de/schemas/pathogen-card/v1.json" }
       }
     },
 
     "benchmarkDefinitionComponent": {
-      "description": "The frozen definition of a benchmark, following the benchmark-definition spec.",
+      "description": "The frozen definition of a benchmark, following the benchmark-definition spec, which it names in conformsTo.",
       "type": "object",
-      "required": ["@id", "componentId"],
+      "required": ["@id", "componentId", "conformsTo"],
       "properties": {
         "@id": { "const": "#benchmark-definition.json" },
-        "componentId": { "const": "benchmark-definition.json" }
+        "componentId": { "const": "benchmark-definition.json" },
+        "conformsTo": { "const": "https://api.episerve.zib.de/schemas/benchmark-definition/v1.json" }
       }
     },
 

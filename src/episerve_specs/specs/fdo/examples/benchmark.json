@@ -31,7 +31,8 @@
       {
         "@id": "#benchmark-definition.json",
         "componentId": "benchmark-definition.json",
-        "mediaType": "application/json"
+        "mediaType": "application/json",
+        "conformsTo": "https://api.episerve.zib.de/schemas/benchmark-definition/v1.json"
       }
     ]
   },

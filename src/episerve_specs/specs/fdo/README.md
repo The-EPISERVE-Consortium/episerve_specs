@@ -45,17 +45,19 @@ timestamps may include fractional seconds and UTC offsets.
   `components/<path>` (processed datasets and model runs: the file's path below the object, which is also
   how DOIP addresses it). `componentId` is the file name; in a model run it can repeat
   (`output/observed/x.tsv`, `output/scenario/x.tsv`), which gives a warning.
+- **A component can name the spec its file follows** in `conformsTo`. The file of a pathogen card and
+  the definition of a benchmark must (since 0.17.0), so the record itself says which spec they follow.
 - Additional keys are allowed everywhere: writers such as the X scraper add their own to `provenance`.
 
 ## Kinds
 
 | Kind | Recognised by | `provenance` requires | Profile |
 |---|---|---|---|
-| pathogen card (since 0.8.0) | `profile.additionalType: pathogen-card` | `prov:generatedAtTime`, `prov:wasAttributedTo`; `prov:wasDerivedFrom` is optional | `license` (warning if missing). The `@id` is derived from `profile.name` (see below) and has no `-raw` suffix, and one component is `components/pathogen-card.json` ([pathogen-card](../pathogen_card/README.md) spec) |
+| pathogen card (since 0.8.0) | `profile.additionalType: pathogen-card` | `prov:generatedAtTime`, `prov:wasAttributedTo`; `prov:wasDerivedFrom` is optional | `license` (warning if missing). The `@id` is derived from `profile.name` (see below) and has no `-raw` suffix, and one component is `components/pathogen-card.json`, with `conformsTo` naming the [pathogen-card](../pathogen_card/README.md) spec |
 | raw dataset | `@id` ends in `-raw` | `prov:generatedAtTime`, `prov:wasAttributedTo` | `url` (the source), `distribution`, `license`, `creditText`, `additionalType` (category) |
 | processed dataset | any other dataset | the same, and `prov:wasDerivedFrom`: `{"@id": <raw QID>, "prov:hadPrimarySource": <URL>}`, or a list of them for a dataset of several files | as raw |
 | model run | `prov:wasGeneratedBy` | `@id`, `@type: prov:Activity`, `prov:startedAtTime`, `prov:endedAtTime`, `prov:used` (the inputs, each with an `@id`), `prov:wasAssociatedWith` (the model image, with an `@id`) | `url` is the model image |
-| benchmark | `profile.episerveBenchmark` or `additionalType: benchmarks` | `prov:generatedAtTime`, `prov:wasAttributedTo`, `prov:wasDerivedFrom` (a list of the source objects) | `episerveBenchmark` (the pinned files), `accessRights`. One component is `benchmark-definition.json` (`@id` `#benchmark-definition.json`, [benchmark-definition](../benchmark_definition/README.md) spec; since 0.16.0) |
+| benchmark | `profile.episerveBenchmark` or `additionalType: benchmarks` | `prov:generatedAtTime`, `prov:wasAttributedTo`, `prov:wasDerivedFrom` (a list of the source objects) | `episerveBenchmark` (the pinned files), `accessRights`. One component is `benchmark-definition.json` (`@id` `#benchmark-definition.json`, since 0.16.0), with `conformsTo` naming the [benchmark-definition](../benchmark_definition/README.md) spec |
 
 A benchmark's `episerveBenchmark` metadata contains its `id`, `data_commit`,
 and `files`. Both `files.input` and `files.reference` require a `component`

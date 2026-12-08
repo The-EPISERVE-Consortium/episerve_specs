@@ -262,6 +262,29 @@ def test_a_benchmark_lists_its_definition_component(benchmark):
     assert any(i.path == "kernel/fdo:hasComponent" for i in result.errors), result.issues
 
 
+@pytest.mark.parametrize("value", [None, "https://api.episerve.zib.de/schemas/pathogen-card/v1.json"])
+def test_a_benchmark_definition_component_names_its_spec(benchmark, value):
+    component = next(c for c in benchmark["kernel"]["fdo:hasComponent"] if c["componentId"] == "benchmark-definition.json")
+    assert component["conformsTo"] == "https://api.episerve.zib.de/schemas/benchmark-definition/v1.json"
+    if value is None:
+        del component["conformsTo"]
+    else:
+        component["conformsTo"] = value
+    result = validate(benchmark)
+    assert any(i.path == "kernel/fdo:hasComponent" for i in result.errors), result.issues
+
+
+def test_a_card_without_the_spec_on_its_component_is_an_error(card):
+    del card["kernel"]["fdo:hasComponent"][0]["conformsTo"]
+    result = validate(card)
+    assert any(i.path == "kernel/fdo:hasComponent" for i in result.errors), errors(result)
+
+
+def test_any_component_may_name_its_spec(raw):
+    raw["kernel"]["fdo:hasComponent"][0]["conformsTo"] = "https://example.org/spec.json"
+    assert validate(raw).valid
+
+
 def test_the_benchmark_example_names_the_fdo_spec(benchmark):
     assert benchmark["conformsTo"] == "https://api.episerve.zib.de/schemas/fdo/v1.json"
 
@@ -309,6 +332,7 @@ def test_a_card_needs_generation_provenance(card, key):
 
 @pytest.mark.parametrize("change", [
     {"@id": "components/other.json"}, {"componentId": "other.json"},
+    {"conformsTo": "https://api.episerve.zib.de/schemas/model-card/v1.json"},
 ])
 def test_a_card_needs_its_component(card, change):
     card["kernel"]["fdo:hasComponent"][0].update(change)
