@@ -9,7 +9,7 @@ from episerve_specs.specs.benchmark_definition import covariate_columns
 
 URL = schema_url("benchmark-definition", "1")
 EXAMPLES = resources.files("episerve_specs.specs.benchmark_definition").joinpath("examples")
-MIGRATED = "amelag-sars-cov-2-migrated.json"
+WITH_COMMIT = "amelag-sars-cov-2.json"
 AT_FINALIZATION = "berlin-covid-19-with-temperature-at-finalization.json"
 
 
@@ -18,8 +18,8 @@ def load(name: str) -> dict:
 
 
 @pytest.fixture
-def migrated() -> dict:
-    return copy.deepcopy(load(MIGRATED))
+def definition() -> dict:
+    return copy.deepcopy(load(WITH_COMMIT))
 
 
 @pytest.fixture
@@ -36,29 +36,29 @@ def test_registered():
     assert available_specs()["benchmark-definition"] == ["1"]
 
 
-@pytest.mark.parametrize("name", [MIGRATED, AT_FINALIZATION])
+@pytest.mark.parametrize("name", [WITH_COMMIT, AT_FINALIZATION])
 def test_examples_are_valid_without_warnings(name):
     result = validate(load(name))
     assert result.spec == "benchmark-definition"
     assert result.issues == [], messages(result)
 
 
-def test_detected_by_conforms_to(migrated):
-    assert detect_spec(migrated) == ("benchmark-definition", "1")
+def test_detected_by_conforms_to(definition):
+    assert detect_spec(definition) == ("benchmark-definition", "1")
 
 
-def test_detected_by_kind_without_conforms_to(migrated):
-    del migrated["conformsTo"]
-    assert detect_spec(migrated) == ("benchmark-definition", "1")
-    result = validate(migrated)
+def test_detected_by_kind_without_conforms_to(definition):
+    del definition["conformsTo"]
+    assert detect_spec(definition) == ("benchmark-definition", "1")
+    result = validate(definition)
     assert result.spec == "benchmark-definition"
     assert [e.message for e in result.errors] == ["'conformsTo' is a required property"]
 
 
-def test_other_schema_version_is_not_detected(migrated):
-    del migrated["conformsTo"]
-    migrated["schema_version"] = 2
-    assert detect_spec(migrated) is None
+def test_other_schema_version_is_not_detected(definition):
+    del definition["conformsTo"]
+    definition["schema_version"] = 2
+    assert detect_spec(definition) is None
 
 
 def test_commit_is_optional_only_as_a_whole(covariates):
@@ -68,66 +68,66 @@ def test_commit_is_optional_only_as_a_whole(covariates):
 
 
 @pytest.mark.parametrize("section", ["benchmark", "generated_files"])
-def test_unknown_keys_are_errors_in_strict_sections(migrated, section):
-    migrated[section]["typo_key"] = 1
-    result = validate(migrated)
+def test_unknown_keys_are_errors_in_strict_sections(definition, section):
+    definition[section]["typo_key"] = 1
+    result = validate(definition)
     assert any("typo_key" in e.message for e in result.errors), messages(result)
 
 
 @pytest.mark.parametrize("section", ["recipe", "generator"])
-def test_unknown_keys_are_allowed_in_open_sections(migrated, section):
-    migrated[section]["new_tool_detail"] = "x"
-    assert validate(migrated).issues == []
+def test_unknown_keys_are_allowed_in_open_sections(definition, section):
+    definition[section]["new_tool_detail"] = "x"
+    assert validate(definition).issues == []
 
 
-def test_unknown_top_level_key_is_an_error(migrated):
-    migrated["extra"] = 1
-    assert not validate(migrated).valid
+def test_unknown_top_level_key_is_an_error(definition):
+    definition["extra"] = 1
+    assert not validate(definition).valid
 
 
-def test_timestamps_with_space_or_t(migrated):
-    migrated["benchmark"]["finalized_at"] = "2026-10-16T22:46:17"
-    assert validate(migrated).valid
-    migrated["benchmark"]["finalized_at"] = "16.10.2026"
-    assert not validate(migrated).valid
+def test_timestamps_with_space_or_t(definition):
+    definition["benchmark"]["finalized_at"] = "2026-10-16T22:46:17"
+    assert validate(definition).valid
+    definition["benchmark"]["finalized_at"] = "16.10.2026"
+    assert not validate(definition).valid
 
 
-def test_file_of_another_object(migrated):
-    migrated["generated_files"]["input"]["qid"] = "Q1"
+def test_file_of_another_object(definition):
+    definition["generated_files"]["input"]["qid"] = "Q1"
     assert "ERROR: generated_files/input/qid: is not the generated object's QID Q1792271371429" \
-        in messages(validate(migrated))
+        in messages(validate(definition))
 
 
-def test_wrong_component_name(migrated):
-    migrated["generated_files"]["reference"]["component"] = "truth.parquet"
-    assert "ERROR: generated_files/reference/component: must be reference.parquet" in messages(validate(migrated))
+def test_wrong_component_name(definition):
+    definition["generated_files"]["reference"]["component"] = "truth.parquet"
+    assert "ERROR: generated_files/reference/component: must be reference.parquet" in messages(validate(definition))
 
 
 @pytest.mark.parametrize("role", ["input", "reference"])
-def test_file_lacks_target_column(migrated, role):
-    migrated["generated_files"][role]["columns"] = ["datum", "other"]
+def test_file_lacks_target_column(definition, role):
+    definition["generated_files"][role]["columns"] = ["datum", "other"]
     assert f"ERROR: generated_files/{role}/columns: lacks the target column 'viruslast_normalisiert'" \
-        in messages(validate(migrated))
+        in messages(validate(definition))
 
 
-def test_recipe_from_another_commit(migrated):
-    migrated["recipe"]["commit"] = "a" * 64
-    assert "ERROR: recipe/commit: is not benchmark.data_commit" in messages(validate(migrated))
+def test_recipe_from_another_commit(definition):
+    definition["recipe"]["commit"] = "a" * 64
+    assert "ERROR: recipe/commit: is not benchmark.data_commit" in messages(validate(definition))
 
 
-def test_history_must_end_before_test(migrated):
-    migrated["benchmark"]["history_end"] = migrated["benchmark"]["test_start"]
-    assert "ERROR: benchmark/history_end: must be before test_start" in messages(validate(migrated))
+def test_history_must_end_before_test(definition):
+    definition["benchmark"]["history_end"] = definition["benchmark"]["test_start"]
+    assert "ERROR: benchmark/history_end: must be before test_start" in messages(validate(definition))
 
 
-def test_test_window_order(migrated):
-    migrated["benchmark"]["test_end"] = "2026-01-01"
-    assert "ERROR: benchmark/test_end: is before test_start" in messages(validate(migrated))
+def test_test_window_order(definition):
+    definition["benchmark"]["test_end"] = "2026-01-01"
+    assert "ERROR: benchmark/test_end: is before test_start" in messages(validate(definition))
 
 
-def test_input_reaches_into_test_window(migrated):
-    migrated["generated_files"]["input"]["last_date"] = migrated["benchmark"]["test_start"]
-    assert "ERROR: generated_files/input/last_date: is after benchmark.history_end" in messages(validate(migrated))
+def test_input_reaches_into_test_window(definition):
+    definition["generated_files"]["input"]["last_date"] = definition["benchmark"]["test_start"]
+    assert "ERROR: generated_files/input/last_date: is after benchmark.history_end" in messages(validate(definition))
 
 
 def test_covariate_columns_missing_from_input(covariates):
@@ -142,10 +142,10 @@ def test_covariate_without_source(covariates):
         in messages(validate(covariates))
 
 
-def test_target_source_must_be_the_dataset(migrated):
-    migrated["generated_files"]["sources"][0]["qid"] = "Q1"
+def test_target_source_must_be_the_dataset(definition):
+    definition["generated_files"]["sources"][0]["qid"] = "Q1"
     assert "ERROR: generated_files/sources: the target source is not benchmark.dataset_qid" \
-        in messages(validate(migrated))
+        in messages(validate(definition))
 
 
 def test_bad_aggregation(covariates):
@@ -153,9 +153,9 @@ def test_bad_aggregation(covariates):
     assert not validate(covariates).valid
 
 
-def test_reference_rows_differ_from_truth_points_is_a_warning(migrated):
-    migrated["generated_files"]["reference"]["rows"] = 7
-    result = validate(migrated)
+def test_reference_rows_differ_from_truth_points_is_a_warning(definition):
+    definition["generated_files"]["reference"]["rows"] = 7
+    result = validate(definition)
     assert result.valid
     assert "WARNING: generated_files/reference/rows: is 7, but benchmark.truth_points is 8" in messages(result)
 

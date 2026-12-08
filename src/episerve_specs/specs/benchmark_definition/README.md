@@ -1,6 +1,6 @@
 # Benchmark definition, version 1
 
-**Since** package 0.15.0 · **Status:** draft. Stable once all existing definitions have been migrated to it and no rule has changed for two releases of the API server's materializer, or on 2027-03-01, whichever comes first. Until then, rules may tighten within v1 after checking every definition in lakeFS.
+**Since** package 0.15.0 · **Status:** draft. Stable once no rule has changed for two releases of the API server's materializer, or on 2027-03-01, whichever comes first. Until then, rules may tighten within v1 after checking every definition in lakeFS.
 
 The frozen definition of a finalized benchmark: the prediction task, the two generated
 data files and how they were made. The API server writes it when a benchmark is
@@ -14,7 +14,7 @@ documentation.
 - Schema: [`v1.schema.json`](v1.schema.json), published at
   `https://api.episerve.zib.de/schemas/benchmark-definition/v1.json`
 - Extra checks the schema cannot express: [`checks.py`](checks.py)
-- Examples: [`examples/`](examples/): one migrated definition and one as written at finalization
+- Examples: [`examples/`](examples/): one with `generated_files.commit` and one as written at finalization
 
 A definition says it follows this version with
 
@@ -22,9 +22,8 @@ A definition says it follows this version with
 "conformsTo": "https://api.episerve.zib.de/schemas/benchmark-definition/v1.json"
 ```
 
-Definitions written before this spec have no `conformsTo`. The validator still recognises
-them by `kind` and `schema_version` and reports the missing `conformsTo` as an error; the
-API server's migration adds it.
+Older versions of a definition in lakeFS history have no `conformsTo`. The validator still
+recognises them by `kind` and `schema_version` and reports the missing `conformsTo` as an error.
 
 ## Document
 
@@ -33,7 +32,7 @@ API server's migration adds it.
 | `conformsTo` | the schema URL |
 | `kind` | `episerve.benchmark-definition` |
 | `schema_version` | `1` |
-| `exported_at` | when this file was written: at finalization, at a later export, or at a migration |
+| `exported_at` | when this file was written: at finalization or later |
 | `benchmark` | the prediction task (below); no other keys |
 | `generated_files` | the generated object and its files (below); no other keys |
 | `recipe` | how the files were made; other keys allowed |
@@ -68,7 +67,7 @@ All keys are present; optional values are `null`.
 |---|---|
 | `version` | layout version of the generated object |
 | `repo`, `branch` | where it is stored in lakeFS |
-| `commit` | the lakeFS commit holding the data files. **Missing in a file written at finalization**: a file cannot contain the commit that contains it, so a missing value means the commit the definition file was read from. A file written later (export, migration) names it explicitly |
+| `commit` | the lakeFS commit holding the data files. **Missing in a file written at finalization**: a file cannot contain the commit that contains it, so a missing value means the commit the definition file was read from. A file written later names it explicitly |
 | `qid` | the generated object |
 | `sources` | the dataset files read: `role` (`target` or a covariate's name), `qid`, `component` |
 | `input`, `reference` | `qid`, `component` (`input.parquet` / `reference.parquet`), `sha256`, `rows`, `columns`; optional `first_date`, `last_date` |

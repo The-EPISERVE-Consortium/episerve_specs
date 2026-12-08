@@ -18,7 +18,7 @@ FILE_NAMES = {"input": "input.parquet", "reference": "reference.parquet"}
 def detect(document) -> str | None:
     """Version 1 for a document with ``kind: episerve.benchmark-definition`` and ``schema_version: 1``.
 
-    Files written before the spec existed have no ``conformsTo``; this keeps them recognisable.
+    Older versions in lakeFS history have no ``conformsTo``; this keeps them recognisable.
     """
     if isinstance(document, dict) and document.get("kind") == KIND and document.get("schema_version") == 1:
         return "1"

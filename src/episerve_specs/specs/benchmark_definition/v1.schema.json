@@ -29,7 +29,7 @@
     },
     "exported_at": {
       "$ref": "#/$defs/timestamp",
-      "description": "When this file was written: at finalization, at a later export or at a migration. benchmark.finalized_at is the time the benchmark was finalized."
+      "description": "When this file was written: at finalization or later. benchmark.finalized_at is the time the benchmark was finalized."
     },
     "benchmark": {
       "type": "object",
