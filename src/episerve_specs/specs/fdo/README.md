@@ -63,8 +63,9 @@ timestamps may include fractional seconds and UTC offsets.
 
 Every other kind has at least one component and the kernel type `https://schema.org/Dataset`.
 
-A model's card is the model's `fdo.json` from its source repository, stored unchanged as
-`components/model-card.json`; the profile keeps only the general fields and the card's checksum.
+A model's card is the model's `fdo.json` from its source repository, stored with the same content
+(re-serialised, so its bytes can differ) as `components/model-card.json`; the profile keeps only the
+general fields and the checksum of that stored file.
 `episerveModelCard` and the component go together: one without the other is an error.
 
 A benchmark's `episerveBenchmark` metadata contains its `id`, `data_commit`,
