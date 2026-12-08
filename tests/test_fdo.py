@@ -12,7 +12,7 @@ from episerve_specs.specs.fdo.checks import kind_of
 EXAMPLES = resources.files("episerve_specs.specs.fdo").joinpath("examples")
 NAMES = sorted(p.name for p in EXAMPLES.iterdir() if p.name.endswith(".json"))
 KINDS = {"raw-dataset.json": "raw", "processed-dataset.json": "processed", "model-run.json": "run", "benchmark.json": "benchmark",
-         "pathogen-card.json": "card"}
+         "pathogen-card.json": "card", "model.json": "model"}
 
 
 def load(name):
@@ -25,6 +25,11 @@ def errors(result):
 
 def has(result, path, text, severity="error"):
     return any(i.path == path and text in i.message and i.severity == severity for i in result.issues)
+
+
+@pytest.fixture
+def model():
+    return copy.deepcopy(load("model.json"))
 
 
 @pytest.fixture
@@ -73,10 +78,59 @@ def test_a_model_card_is_not_taken_for_an_fdo():
     assert validate(load("raw-dataset.json") | {"@type": "SoftwareApplication"}).spec is None
 
 
-def test_a_model_fdo_without_conforms_to_is_not_auto_detected(raw):
-    raw["kernel"]["digitalObjectType"] = "https://schema.org/SoftwareApplication"
-    raw["profile"]["@type"] = "SoftwareApplication"
-    assert detect_spec(raw) is None
+def test_a_model_record_without_conforms_to_is_detected(model):
+    del model["conformsTo"]
+    assert detect_spec(model) == ("fdo", "1")
+
+
+# ── model ─────────────────────────────────────────────────────────────────────
+
+def test_a_model_is_its_own_kind(model):
+    assert kind_of(model) == "model"
+
+
+def test_a_model_names_the_card_spec_on_its_card(model):
+    component = model["kernel"]["fdo:hasComponent"][0]
+    for change in ({"conformsTo": "https://api.episerve.zib.de/schemas/pathogen-card/v1.json"},
+                   {"@id": "#model-card.json"}):
+        broken = copy.deepcopy(model)
+        broken["kernel"]["fdo:hasComponent"][0] = {**component, **change}
+        assert any(i.path == "kernel/fdo:hasComponent" for i in validate(broken).errors), change
+
+
+def test_a_model_card_component_needs_its_profile_entry_and_back(model):
+    no_entry = copy.deepcopy(model)
+    del no_entry["profile"]["episerveModelCard"]
+    assert has(validate(no_entry), "profile", "episerveModelCard")
+    no_component = copy.deepcopy(model)
+    no_component["kernel"]["fdo:hasComponent"] = []
+    assert any(i.path == "kernel/fdo:hasComponent" for i in validate(no_component).errors)
+
+
+def test_a_model_without_a_card_is_valid_with_a_warning(model):
+    model["kernel"]["fdo:hasComponent"] = []
+    del model["profile"]["episerveModelCard"]
+    result = validate(model)
+    assert result.valid, errors(result)
+    assert [i.path for i in result.warnings] == ["profile/episerveModelCard"]
+
+
+def test_a_model_needs_its_image_and_the_software_type(model):
+    broken = copy.deepcopy(model)
+    broken["profile"]["url"] = ""
+    assert not validate(broken).valid
+    broken = copy.deepcopy(model)
+    broken["kernel"]["digitalObjectType"] = "https://schema.org/Dataset"
+    assert not validate(broken).valid
+
+
+def test_only_a_model_is_software_and_only_a_model_may_have_no_component(raw):
+    software = copy.deepcopy(raw)
+    software["kernel"]["digitalObjectType"] = "https://schema.org/SoftwareApplication"
+    assert not validate(software).valid
+    empty = copy.deepcopy(raw)
+    empty["kernel"]["fdo:hasComponent"] = []
+    assert not validate(empty).valid
 
 
 # ── envelope ──────────────────────────────────────────────────────────────────

@@ -1,0 +1,48 @@
+{
+  "@context": [
+    "https://w3id.org/fdo/context/v1",
+    {
+      "schema": "https://schema.org/",
+      "prov": "http://www.w3.org/ns/prov#",
+      "fdo": "https://w3id.org/fdo/vocabulary/"
+    }
+  ],
+  "@id": "Q6815749968914",
+  "@type": "DigitalObject",
+  "conformsTo": "https://api.episerve.zib.de/schemas/fdo/v1.json",
+  "kernel": {
+    "@id": "Q6815749968914",
+    "digitalObjectType": "https://schema.org/SoftwareApplication",
+    "primaryIdentifier": "Q6815749968914",
+    "kernelVersion": "v1",
+    "immutable": false,
+    "modified": "2026-12-08T14:00:00Z",
+    "fdo:hasComponent": [
+      {
+        "@id": "components/model-card.json",
+        "componentId": "model-card.json",
+        "mediaType": "application/json",
+        "conformsTo": "https://api.episerve.zib.de/schemas/model-card/v1.json"
+      }
+    ]
+  },
+  "profile": {
+    "@context": "https://schema.org/",
+    "@type": "SoftwareApplication",
+    "@id": "Q6815749968914",
+    "name": "model__prediction__generic__null-model",
+    "description": "Repeats the last observed value as the forecast.",
+    "url": "ghcr.io/the-episerve-consortium/model__prediction__generic__null-model",
+    "softwareVersion": "latest",
+    "codeRepository": "https://github.com/The-EPISERVE-Consortium/model__prediction__generic__null-model",
+    "license": "MIT",
+    "episerveModelCard": {
+      "component": "model-card.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "provenance": {
+    "prov:generatedAtTime": "2026-05-12T09:30:00Z",
+    "prov:wasAttributedTo": "EPISERVE Consortium sync-lakefs-ckan"
+  }
+}

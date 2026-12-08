@@ -34,21 +34,24 @@ def pathogen_card_qid(name: str) -> str:
 
 
 def detect(document) -> str | None:
-    """Version 1 for a DigitalObject with the Dataset kernel type."""
+    """Version 1 for a DigitalObject with the Dataset kernel type, or SoftwareApplication (a model)."""
     if (
         isinstance(document, dict)
         and document.get("@type") == "DigitalObject"
-        and _dict(document.get("kernel")).get("digitalObjectType") == "https://schema.org/Dataset"
+        and _dict(document.get("kernel")).get("digitalObjectType")
+        in ("https://schema.org/Dataset", "https://schema.org/SoftwareApplication")
     ):
         return "1"
     return None
 
 
 def kind_of(fdo: dict) -> str:
-    """``run``, ``benchmark``, ``card``, ``raw`` or ``processed``: what the object is, from what it carries."""
+    """``run``, ``benchmark``, ``card``, ``model``, ``raw`` or ``processed``: what the object is, from what it carries."""
     if "prov:wasGeneratedBy" in fdo or _dict(fdo.get("provenance")).get("@type") == "prov:Activity":
         return "run"
     profile = _dict(fdo.get("profile"))
+    if profile.get("@type") == "SoftwareApplication":
+        return "model"
     if profile.get("additionalType") == "benchmarks" or "episerveBenchmark" in profile:
         return "benchmark"
     if profile.get("additionalType") == "pathogen-card":
@@ -119,6 +122,9 @@ def _profile(fdo: dict, kind: str) -> list[Issue]:
             issues.append(Issue("warning", "profile/distribution", "missing; the download location is not recorded"))
     if kind == "card" and not profile.get("license"):
         issues.append(Issue("warning", "profile/license", "missing; the catalog shows the pathogen card without a licence"))
+    if kind == "model" and "episerveModelCard" not in profile:
+        issues.append(Issue("warning", "profile/episerveModelCard",
+                            "the model has no card; the catalog shows it without task, parameters and outputs"))
     if kind == "run" and not profile.get("url"):
         issues.append(Issue("warning", "profile/url", "missing; the model image is not recorded"))
     return issues

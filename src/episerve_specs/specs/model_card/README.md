@@ -5,7 +5,9 @@
 A model card describes a model container: what it is, which
 parameters it accepts in `config.json`, which files it reads from
 `/work/input/`, which files it writes to `/work/output/`, and what it needs
-to run. It is the file `fdo.json` in the root of the model's repository.
+to run. It is the file `fdo.json` in the root of the model's repository. The platform keeps a
+copy as the component `model-card.json` of the model's record in lakeFS (see the
+[FDO spec](../fdo/README.md), kind model).
 
 A model is either a **forecast** model, which continues observed series, or a
 **simulation** model, which computes the course of an epidemic from its

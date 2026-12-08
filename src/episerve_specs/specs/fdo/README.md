@@ -3,14 +3,15 @@
 **Since** package 0.6.0 · **Status:** draft. The dataset downloader, model runner, and API server test the records they write against this spec. Draft validation rules may tighten within v1 after checking existing platform records and downstream tests.
 
 The metadata record (`<QID>.fdo.json`) of an object on the EPISERVE platform: a
-**raw dataset**, a **processed dataset**, a **model run**, a **benchmark** or a
-**pathogen card**. The platform's writers (dataset downloader, model runner,
-benchmark designer) create it, and pathogen cards are written by hand; the sync flow, the DOIP server, the lineage view and the catalog read it.
+**raw dataset**, a **processed dataset**, a **model run**, a **benchmark**, a
+**pathogen card** or a **model**. The platform's writers (dataset downloader, model runner,
+benchmark designer, the models sync) create it, and pathogen cards are written by hand; the sync flow, the DOIP server, the lineage view and the catalog read it.
 
 The schema is at `https://api.episerve.zib.de/schemas/fdo/v1.json`. Documents may name it in
 `conformsTo` using the schema URL, an object with that URL as `@id`, or a list
 containing either form. Automatic detection checks for `@type: DigitalObject` and a
-`kernel.digitalObjectType` of `https://schema.org/Dataset`.
+`kernel.digitalObjectType` of `https://schema.org/Dataset` or, for a model,
+`https://schema.org/SoftwareApplication`.
 
 The published JSON Schema describes required fields, types, and formats. Use a
 schema validator with format assertions enabled to check timestamps. The full
@@ -54,10 +55,17 @@ timestamps may include fractional seconds and UTC offsets.
 | Kind | Recognised by | `provenance` requires | Profile |
 |---|---|---|---|
 | pathogen card (since 0.8.0) | `profile.additionalType: pathogen-card` | `prov:generatedAtTime`, `prov:wasAttributedTo`; `prov:wasDerivedFrom` is optional | `license` (warning if missing). The `@id` is derived from `profile.name` (see below) and has no `-raw` suffix, and one component is `components/pathogen-card.json`, with `conformsTo` naming the [pathogen-card](../pathogen_card/README.md) spec |
+| model (since 0.18.0) | `profile.@type: SoftwareApplication`; `kernel.digitalObjectType` is then `https://schema.org/SoftwareApplication` | `prov:generatedAtTime`, `prov:wasAttributedTo` | `url` (the image), `softwareVersion` (its tag), `codeRepository`, `license`, and `episerveModelCard` (`component: model-card.json`, `sha256`). The card is the component `components/model-card.json`, with `conformsTo` naming the [model-card](../model_card/README.md) spec. A model without a card has no component and gives a warning |
 | raw dataset | `@id` ends in `-raw` | `prov:generatedAtTime`, `prov:wasAttributedTo` | `url` (the source), `distribution`, `license`, `creditText`, `additionalType` (category) |
 | processed dataset | any other dataset | the same, and `prov:wasDerivedFrom`: `{"@id": <raw QID>, "prov:hadPrimarySource": <URL>}`, or a list of them for a dataset of several files | as raw |
 | model run | `prov:wasGeneratedBy` | `@id`, `@type: prov:Activity`, `prov:startedAtTime`, `prov:endedAtTime`, `prov:used` (the inputs, each with an `@id`), `prov:wasAssociatedWith` (the model image, with an `@id`) | `url` is the model image |
 | benchmark | `profile.episerveBenchmark` or `additionalType: benchmarks` | `prov:generatedAtTime`, `prov:wasAttributedTo`, `prov:wasDerivedFrom` (a list of the source objects) | `episerveBenchmark` (the pinned files), `accessRights`. One component is `benchmark-definition.json` (`@id` `#benchmark-definition.json`, since 0.16.0), with `conformsTo` naming the [benchmark-definition](../benchmark_definition/README.md) spec |
+
+Every other kind has at least one component and the kernel type `https://schema.org/Dataset`.
+
+A model's card is the model's `fdo.json` from its source repository, stored unchanged as
+`components/model-card.json`; the profile keeps only the general fields and the card's checksum.
+`episerveModelCard` and the component go together: one without the other is an error.
 
 A benchmark's `episerveBenchmark` metadata contains its `id`, `data_commit`,
 and `files`. Both `files.input` and `files.reference` require a `component`
@@ -84,7 +92,7 @@ pathogen_card_qid("pathogen-card-influenza-a")   # 'Q0591625990785'
 
 A record is valid with these, but something is likely missing: a component without `mediaType`, several
 components with the same file name, a dataset without `license`, `url` or `distribution`, a pathogen card
-without `license`, a benchmark that is not `immutable`.
+without `license`, a benchmark that is not `immutable`, a model without a card.
 
 ## Examples
 
