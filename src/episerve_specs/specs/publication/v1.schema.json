@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://api.episerve.zib.de/schemas/publication/v1.json",
+  "title": "EPISERVE publication, version 1",
+  "description": "Bibliographic metadata of a publication (components/publication.json of a publication object) and its keywords from the controlled vocabulary (keywords.json of this spec). Optional values may be left out; other keys are errors. Full text: README.md of this spec.",
+  "type": "object",
+  "required": ["conformsTo", "version", "publication", "keywords"],
+  "additionalProperties": false,
+  "properties": {
+    "conformsTo": { "const": "https://api.episerve.zib.de/schemas/publication/v1.json" },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Version of the record's content, e.g. 0.1.0."
+    },
+    "publication": {
+      "type": "object",
+      "required": ["id", "title", "authors", "year"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 120,
+          "description": "Names the object (publication-<id>) and fixes its QID, so it never changes. With a DOI it is the DOI in lower case with every run of other characters replaced by one hyphen."
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "authors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "description": "As in the publication, e.g. Conrad, Tim." },
+              "orcid": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$" }
+            }
+          }
+        },
+        "year": { "type": "integer", "minimum": 1800 },
+        "type": { "enum": ["article", "preprint", "report", "book", "chapter", "thesis", "other"] },
+        "venue": { "type": ["string", "null"], "description": "Journal, series or preprint server." },
+        "doi": { "type": ["string", "null"], "pattern": "^10\\.[0-9]{4,9}/\\S+$" },
+        "url": { "type": ["string", "null"], "pattern": "^https?://\\S+$" },
+        "abstract": { "type": ["string", "null"] }
+      }
+    },
+    "keywords": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Ids of keywords.json; each one at most once. May be empty."
+    }
+  }
+}

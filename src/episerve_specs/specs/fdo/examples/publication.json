@@ -1,0 +1,42 @@
+{
+  "@context": [
+    "https://w3id.org/fdo/context/v1",
+    {
+      "schema": "https://schema.org/",
+      "prov": "http://www.w3.org/ns/prov#",
+      "fdo": "https://w3id.org/fdo/vocabulary/"
+    }
+  ],
+  "@id": "Q8468264104633",
+  "@type": "DigitalObject",
+  "kernel": {
+    "@id": "Q8468264104633",
+    "digitalObjectType": "https://schema.org/Dataset",
+    "primaryIdentifier": "Q8468264104633",
+    "kernelVersion": "v1",
+    "immutable": false,
+    "modified": "2026-12-08T00:00:00Z",
+    "fdo:hasComponent": [
+      {
+        "@id": "components/publication.json",
+        "componentId": "publication.json",
+        "mediaType": "application/json",
+        "conformsTo": "https://api.episerve.zib.de/schemas/publication/v1.json"
+      }
+    ]
+  },
+  "profile": {
+    "@context": "https://schema.org/",
+    "@type": "Dataset",
+    "@id": "Q8468264104633",
+    "name": "publication-10-0000-invented-1",
+    "display_name": "Publication: Invented study of an influenza season with a compartmental model",
+    "description": "Example, A.; Sample, S. (2024). Journal of Invented Epidemiology. doi:10.0000/invented.1",
+    "additionalType": "publication",
+    "license": "cc-zero"
+  },
+  "provenance": {
+    "prov:generatedAtTime": "2026-12-08T00:00:00Z",
+    "prov:wasAttributedTo": "EPISERVE Consortium"
+  }
+}

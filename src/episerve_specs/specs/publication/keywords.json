@@ -1,0 +1,15 @@
+{
+  "version": "1",
+  "terms": [
+    {"id": "influenza", "label": {"en": "Influenza", "de": "Influenza"}, "synonyms": ["flu", "grippe"]},
+    {"id": "sars-cov-2", "label": {"en": "SARS-CoV-2", "de": "SARS-CoV-2"}, "synonyms": ["covid-19", "covid", "coronavirus"]},
+    {"id": "forecasting", "label": {"en": "Forecasting", "de": "Vorhersage"}, "synonyms": ["prediction", "forecast"]},
+    {"id": "nowcasting", "label": {"en": "Nowcasting", "de": "Nowcasting"}, "synonyms": ["reporting delay"], "broader": "forecasting"},
+    {"id": "compartmental-model", "label": {"en": "Compartmental model", "de": "Kompartimentmodell"}, "synonyms": ["sir", "seir", "ode model"]},
+    {"id": "agent-based-model", "label": {"en": "Agent-based model", "de": "Agentenbasiertes Modell"}, "synonyms": ["abm", "individual-based model"]},
+    {"id": "epidemiological-parameters", "label": {"en": "Epidemiological parameters", "de": "Epidemiologische Parameter"}, "synonyms": ["incubation period", "generation time", "reproduction number"]},
+    {"id": "surveillance", "label": {"en": "Surveillance", "de": "Surveillance"}, "synonyms": ["notification data", "sentinel"]},
+    {"id": "vaccination", "label": {"en": "Vaccination", "de": "Impfung"}, "synonyms": ["vaccine", "immunisation"]},
+    {"id": "genomic-epidemiology", "label": {"en": "Genomic epidemiology", "de": "Genomische Epidemiologie"}, "synonyms": ["phylogenetics", "sequencing"]}
+  ]
+}

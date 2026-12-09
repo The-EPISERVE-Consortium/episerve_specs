@@ -1,0 +1,16 @@
+{
+  "conformsTo": "https://api.episerve.zib.de/schemas/publication/v1.json",
+  "version": "0.1.0",
+  "publication": {
+    "id": "10-0000-invented-1",
+    "title": "Invented study of an influenza season with a compartmental model",
+    "authors": [{ "name": "Example, Alex" }, { "name": "Sample, Sam", "orcid": "0000-0002-1825-0097" }],
+    "year": 2024,
+    "type": "article",
+    "venue": "Journal of Invented Epidemiology",
+    "doi": "10.0000/invented.1",
+    "url": "https://doi.org/10.0000/invented.1",
+    "abstract": "An invented abstract."
+  },
+  "keywords": ["influenza", "compartmental-model", "forecasting"]
+}

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://api.episerve.zib.de/schemas/fdo/v1.json",
   "title": "EPISERVE FAIR Digital Object, version 1",
-  "description": "The metadata record (<QID>.fdo.json) of an object on the EPISERVE platform: a raw or processed dataset, a model run, a benchmark, a pathogen card, a scenario card or a model. All of them share one envelope: a kernel (identifier, type, components), a schema.org profile and provenance. Full text: README.md of this spec.",
+  "description": "The metadata record (<QID>.fdo.json) of an object on the EPISERVE platform: a raw or processed dataset, a model run, a benchmark, a pathogen card, a scenario card, a publication or a model. All of them share one envelope: a kernel (identifier, type, components), a schema.org profile and provenance. Full text: README.md of this spec.",
   "type": "object",
   "required": ["@context", "@id", "@type", "kernel", "profile", "provenance"],
   "properties": {
@@ -49,6 +49,16 @@
         "properties": {
           "kernel": {
             "properties": { "fdo:hasComponent": { "contains": { "$ref": "#/$defs/scenarioCardComponent" } } }
+          }
+        }
+      }
+    },
+    {
+      "if": { "$ref": "#/$defs/isPublication" },
+      "then": {
+        "properties": {
+          "kernel": {
+            "properties": { "fdo:hasComponent": { "contains": { "$ref": "#/$defs/publicationComponent" } } }
           }
         }
       }
@@ -172,7 +182,7 @@
           "profile": {
             "type": "object",
             "required": ["additionalType"],
-            "properties": { "additionalType": { "enum": ["pathogen-card", "scenario-card"] } }
+            "properties": { "additionalType": { "enum": ["pathogen-card", "scenario-card", "publication"] } }
           }
         }
       },
@@ -300,7 +310,7 @@
         "url": { "type": "string", "description": "Where the data comes from (a dataset), or the model image (a model run, a model); empty for a benchmark." },
         "softwareVersion": { "type": "string", "description": "A model: the image tag." },
         "codeRepository": { "type": "string", "description": "A model: its source repository." },
-        "additionalType": { "type": "string", "description": "The catalog category of a dataset (incidence, surveillance, ...), 'benchmarks', 'pathogen-card' or 'scenario-card'." },
+        "additionalType": { "type": "string", "description": "The catalog category of a dataset (incidence, surveillance, ...), 'benchmarks', 'pathogen-card', 'scenario-card' or 'publication'." },
         "license": { "type": "string", "description": "A CKAN licence id such as cc-by." },
         "creditText": { "type": "string" },
         "accessRights": { "enum": ["open", "restricted"], "description": "restricted: files are served with a signed link only." },
@@ -361,6 +371,22 @@
       "required": ["profile"],
       "properties": {
         "profile": { "type": "object", "required": ["additionalType"], "properties": { "additionalType": { "const": "scenario-card" } } }
+      }
+    },
+    "isPublication": {
+      "required": ["profile"],
+      "properties": {
+        "profile": { "type": "object", "required": ["additionalType"], "properties": { "additionalType": { "const": "publication" } } }
+      }
+    },
+    "publicationComponent": {
+      "description": "The file of a publication, following the publication spec, which it names in conformsTo.",
+      "type": "object",
+      "required": ["@id", "componentId", "conformsTo"],
+      "properties": {
+        "@id": { "const": "components/publication.json" },
+        "componentId": { "const": "publication.json" },
+        "conformsTo": { "const": "https://api.episerve.zib.de/schemas/publication/v1.json" }
       }
     },
     "scenarioCardComponent": {

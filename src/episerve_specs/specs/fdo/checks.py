@@ -41,6 +41,17 @@ def scenario_card_qid(name: str) -> str:
     return _qid_of(name, "a scenario card")
 
 
+def publication_qid(name: str) -> str:
+    """The QID of the publication with this ``profile.name`` (``publication-<publication.id>``).
+
+    The same formula as ``pathogen_card_qid``; a publication's id, and so its name, must not change.
+
+    Raises:
+        ValueError: ``name`` is not a non-blank string that can be encoded as UTF-8.
+    """
+    return _qid_of(name, "a publication")
+
+
 def _qid_of(name: str, what: str) -> str:
     if not isinstance(name, str) or not name.strip():
         raise ValueError(f"{what} needs a non-blank name")
@@ -61,7 +72,7 @@ def detect(document) -> str | None:
 
 
 def kind_of(fdo: dict) -> str:
-    """``run``, ``benchmark``, ``card``, ``scenario``, ``model``, ``raw`` or ``processed``: what the object is, from what it carries."""
+    """``run``, ``benchmark``, ``card``, ``scenario``, ``publication``, ``model``, ``raw`` or ``processed``: what the object is, from what it carries."""
     if "prov:wasGeneratedBy" in fdo or _dict(fdo.get("provenance")).get("@type") == "prov:Activity":
         return "run"
     profile = _dict(fdo.get("profile"))
@@ -73,6 +84,8 @@ def kind_of(fdo: dict) -> str:
         return "card"
     if profile.get("additionalType") == "scenario-card":
         return "scenario"
+    if profile.get("additionalType") == "publication":
+        return "publication"
     return "raw" if str(fdo.get("@id", "")).endswith("-raw") else "processed"
 
 
@@ -96,6 +109,8 @@ def _identity(fdo: dict, kind: str) -> list[Issue]:
         issues += _card_qid(fdo.get("@id"), profile.get("name"), pathogen_card_qid, "pathogen card")
     if kind == "scenario":
         issues += _card_qid(fdo.get("@id"), profile.get("name"), scenario_card_qid, "scenario card")
+    if kind == "publication":
+        issues += _card_qid(fdo.get("@id"), profile.get("name"), publication_qid, "publication")
     if kind == "benchmark" and kernel.get("immutable") is False:
         issues.append(Issue("warning", "kernel/immutable", "a benchmark is finalized and should be immutable"))
     return issues
@@ -145,6 +160,8 @@ def _profile(fdo: dict, kind: str) -> list[Issue]:
         issues.append(Issue("warning", "profile/license", "missing; the catalog shows the scenario card without a licence"))
     if kind == "scenario" and isinstance(profile.get("name"), str) and not profile["name"].startswith("scenario-card-"):
         issues.append(Issue("error", "profile/name", "a scenario card is named scenario-card-<scenario.id>"))
+    if kind == "publication" and isinstance(profile.get("name"), str) and not profile["name"].startswith("publication-"):
+        issues.append(Issue("error", "profile/name", "a publication is named publication-<publication.id>"))
     if kind == "model" and "episerveModelCard" not in profile:
         issues.append(Issue("warning", "profile/episerveModelCard",
                             "the model has no card; the catalog shows it without task, parameters and outputs"))

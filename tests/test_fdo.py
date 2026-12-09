@@ -12,7 +12,7 @@ from episerve_specs.specs.fdo.checks import kind_of
 EXAMPLES = resources.files("episerve_specs.specs.fdo").joinpath("examples")
 NAMES = sorted(p.name for p in EXAMPLES.iterdir() if p.name.endswith(".json"))
 KINDS = {"raw-dataset.json": "raw", "processed-dataset.json": "processed", "model-run.json": "run", "benchmark.json": "benchmark",
-         "pathogen-card.json": "card", "scenario-card.json": "scenario", "model.json": "model"}
+         "pathogen-card.json": "card", "scenario-card.json": "scenario", "publication.json": "publication", "model.json": "model"}
 
 
 def load(name):
@@ -509,3 +509,37 @@ def test_a_scenario_card_without_licence_gives_a_warning(scenario):
     result = validate(scenario)
     assert not result.errors
     assert [i.path for i in result.issues if i.severity == "warning"] == ["profile/license"]
+
+
+# Publications (since 0.23.0)
+
+@pytest.fixture
+def publication():
+    return load("publication.json")
+
+
+def test_a_publication_qid_follows_from_its_name(publication):
+    from episerve_specs import publication_qid
+    assert publication_qid(publication["profile"]["name"]) == publication["@id"]
+
+
+def test_a_publication_with_another_qid_is_an_error(publication):
+    for target in (publication, publication["kernel"], publication["profile"]):
+        target["@id"] = "Q0000000000001"
+    publication["kernel"]["primaryIdentifier"] = "Q0000000000001"
+    assert any("the QID of the publication" in i.message for i in validate(publication).issues)
+
+
+def test_a_publication_is_named_after_its_id(publication):
+    from episerve_specs import publication_qid
+    name = "something-else"
+    for target in (publication, publication["kernel"], publication["profile"]):
+        target["@id"] = publication_qid(name)
+    publication["kernel"]["primaryIdentifier"] = publication_qid(name)
+    publication["profile"]["name"] = name
+    assert [(i.path, i.severity) for i in validate(publication).issues] == [("profile/name", "error")]
+
+
+def test_a_publication_needs_its_component(publication):
+    publication["kernel"]["fdo:hasComponent"][0]["@id"] = "components/scenario-card.json"
+    assert validate(publication).errors

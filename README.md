@@ -5,9 +5,10 @@ JSON Schemas, examples, and validators for EPISERVE platform formats.
 | Spec | Version | What it describes |
 |---|---|---|
 | [Model card](src/episerve_specs/specs/model_card/README.md) | v1 | A forecast or simulation model's `model-card.json` |
-| [FDO](src/episerve_specs/specs/fdo/README.md) | v1 (draft) | A lakeFS metadata record for a dataset, model, model run, benchmark, pathogen card or scenario card |
+| [FDO](src/episerve_specs/specs/fdo/README.md) | v1 (draft) | A lakeFS metadata record for a dataset, model, model run, benchmark, pathogen card, scenario card or publication |
 | [Pathogen card](src/episerve_specs/specs/pathogen_card/README.md) | v1 | What is known about a pathogen: estimates of epidemiological parameters with their sources |
 | [Scenario card](src/episerve_specs/specs/scenario_card/README.md) | v1 (draft) | The world at the start of a simulation: pathogen values (pinned to a pathogen card or set by hand), population and initial state |
+| [Publication](src/episerve_specs/specs/publication/README.md) | v1 (draft) | Bibliographic metadata of a publication with keywords from a controlled vocabulary |
 | [Benchmark definition](src/episerve_specs/specs/benchmark_definition/README.md) | v1 (draft) | The frozen definition of a finalized benchmark: the prediction task, its generated input and reference files, and how they were made |
 
 The [EPISERVE specs playbook](https://github.com/The-EPISERVE-Consortium/episerve_playbooks/blob/main/pb__specs/playbook.md) covers validation in CI and through the API, changing specs, and releasing and rolling out updates.
