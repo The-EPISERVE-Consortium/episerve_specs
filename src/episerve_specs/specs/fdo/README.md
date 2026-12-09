@@ -48,6 +48,7 @@ timestamps may include fractional seconds and UTC offsets.
   (`output/observed/x.tsv`, `output/scenario/x.tsv`), which gives a warning.
 - **A component can name the spec its file follows** in `conformsTo`. The file of a pathogen card and
   the definition of a benchmark must (since 0.17.0), so the record itself says which spec they follow.
+- **A scenario card can have a second component** (since 0.22.0), `components/scenario-description.pdf` with `mediaType: application/pdf`: a human readable description of the scenario, named by `scenario.document` in the card (see the [scenario-card](../scenario_card/README.md) spec).
 - Additional keys are allowed everywhere: writers such as the X scraper add their own to `provenance`.
 
 ## Kinds

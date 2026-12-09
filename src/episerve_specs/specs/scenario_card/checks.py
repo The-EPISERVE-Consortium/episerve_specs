@@ -13,6 +13,7 @@ from datetime import date
 from ...result import Issue
 from ..pathogen_card import checks as pathogen
 
+DOCUMENT_COMPONENT = "scenario-description.pdf"
 STATES = ("exposed", "infectious", "recovered", "hospitalised", "dead")
 LOCATION_CODES = {
     "ags": re.compile(r"^[0-9]{2}([0-9]{1,10})?$"),
@@ -286,4 +287,27 @@ def check_pathogen_card(scenario: dict, card: dict) -> list[Issue]:
             issues.append(Issue("warning", path, f"{value['record']} is superseded by {record['superseded_by']}"))
     if _dict(scenario.get("card")).get("status") == "published" and _dict(card.get("card")).get("status") != "published":
         issues.append(Issue("warning", "pathogen/card", "a published scenario pins a pathogen card that is still a draft"))
+    return issues
+
+
+def check_document(scenario: dict, fdo: dict) -> list[Issue]:
+    """Check that the PDF a scenario card names and the metadata record of the card agree.
+
+    The card names the PDF in ``scenario.document``; the record lists it as a component
+    ``components/scenario-description.pdf`` with the media type ``application/pdf``. Only that the two
+    agree is checked: the content of the PDF is not looked at and not compared with the card.
+    """
+    named = isinstance(_dict(_dict(scenario.get("scenario")).get("document")).get("component"), str)
+    components = [c for c in _list(_dict(fdo.get("kernel")).get("fdo:hasComponent")) if isinstance(c, dict)]
+    listed = [c for c in components if c.get("componentId") == DOCUMENT_COMPONENT]
+    issues = []
+    if named and not listed:
+        issues.append(Issue("error", "scenario/document", f"the card names {DOCUMENT_COMPONENT}, but the metadata record has no such component"))
+    if listed and not named:
+        issues.append(Issue("error", "scenario/document", f"the metadata record has the component {DOCUMENT_COMPONENT}, but the card does not name it"))
+    for component in listed:
+        if component.get("@id") != f"components/{DOCUMENT_COMPONENT}":
+            issues.append(Issue("error", "kernel/fdo:hasComponent", f"the @id of {DOCUMENT_COMPONENT} is components/{DOCUMENT_COMPONENT}"))
+        if component.get("mediaType") != "application/pdf":
+            issues.append(Issue("error", "kernel/fdo:hasComponent", f"the media type of {DOCUMENT_COMPONENT} is application/pdf"))
     return issues

@@ -12,6 +12,7 @@
       "No change in policy or behaviour after the start."
     ],
     "purpose": "situational_awareness",
+    "document": { "component": "scenario-description.pdf", "title": "Berlin Omicron scenario, short report (illustrative)" },
     "location": { "scheme": "ags", "code": "11000000", "name": "Berlin" }
   },
   "pathogen": {

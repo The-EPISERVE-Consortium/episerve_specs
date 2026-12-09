@@ -42,6 +42,20 @@ use them.
 | `purpose` | `decision_making`, `sensitivity_analysis`, `situational_awareness`, `horizon_scanning`, `forecasting` or `value_of_information` (after Runge et al., Epidemics 2024) | no |
 | `location` | `scheme`, `code`, `name`: `ags` (German regional key, 2 to 12 digits), `nuts` (EU region, e.g. `DE300`) or `iso3166` (country or subdivision, e.g. `DE` or `DE-BE`) | no |
 | `notes` | free text | no |
+| `document` | a PDF with a human readable description of the scenario (since 0.22.0): `component` (always `scenario-description.pdf`) and an optional `title`. See below | no |
+
+### Document
+
+A scenario card can carry a PDF with a text about the scenario, written elsewhere, for example the report the
+scenario comes from. The file lies in the folder of the card, `components/scenario-description.pdf` (one file per
+card, always this name), and the metadata record lists it as a component with `@id`
+`components/scenario-description.pdf` and `mediaType` `application/pdf`. `scenario.document` is the link from the
+card to it. The check `check_scenario_document(card, fdo)` (`episerve_specs.check_scenario_document`) finds a
+document that only one of the two names.
+
+The document is informal. It is not pinned by a checksum and is not compared with the card: the card is what
+a model run uses, the PDF is for people. It can drift away from the card; the author is responsible for keeping
+the two in step. Each version of the card has the PDF it had then.
 
 ## Pathogen
 

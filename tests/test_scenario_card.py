@@ -440,3 +440,45 @@ def test_a_kind_is_derived_only_if_every_level_gives_it(vaccinated):
 
     del vaccinated["population"]["vaccination"]["status"][1]["effectiveness"]["infection"]
     assert set(derived_protection(vaccinated["population"])) == {"severe_disease"}
+
+
+def fdo_with(*components):
+    return {"kernel": {"fdo:hasComponent": list(components)}}
+
+
+PDF = {"@id": "components/scenario-description.pdf", "componentId": "scenario-description.pdf", "mediaType": "application/pdf"}
+
+
+def test_document_is_optional_and_named_after_the_fixed_file(pinned):
+    assert "document" not in pinned["scenario"]
+    pinned["scenario"]["document"] = {"component": "scenario-description.pdf", "title": "Scenario report"}
+    assert paths(pinned) == []
+    pinned["scenario"]["document"] = {"component": "other.pdf"}
+    assert paths(pinned)
+    pinned["scenario"]["document"] = {"component": "scenario-description.pdf", "link": "x"}
+    assert paths(pinned)
+    pinned["scenario"]["document"] = {}
+    assert paths(pinned)
+
+
+def test_document_and_metadata_record_agree(pinned):
+    from episerve_specs import check_scenario_document
+
+    assert check_scenario_document(pinned, fdo_with()) == []
+    pinned["scenario"]["document"] = {"component": "scenario-description.pdf"}
+    assert check_scenario_document(pinned, fdo_with(PDF)) == []
+    assert [i.path for i in check_scenario_document(pinned, fdo_with())] == ["scenario/document"]
+
+
+def test_a_pdf_component_the_card_does_not_name_is_an_error(pinned):
+    from episerve_specs import check_scenario_document
+
+    assert [i.path for i in check_scenario_document(pinned, fdo_with(PDF))] == ["scenario/document"]
+
+
+def test_the_pdf_component_has_its_id_and_media_type(pinned):
+    from episerve_specs import check_scenario_document
+
+    pinned["scenario"]["document"] = {"component": "scenario-description.pdf"}
+    wrong = {**PDF, "mediaType": "text/plain", "@id": "#scenario-description.pdf"}
+    assert [i.path for i in check_scenario_document(pinned, fdo_with(wrong))] == ["kernel/fdo:hasComponent"] * 2

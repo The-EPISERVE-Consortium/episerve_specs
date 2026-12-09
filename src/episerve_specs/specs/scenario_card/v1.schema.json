@@ -133,6 +133,25 @@
             "string",
             "null"
           ]
+        },
+        "document": {
+          "type": "object",
+          "required": [
+            "component"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "scenario-description.pdf",
+              "description": "The PDF in the folder of the card, listed as a component of the metadata record (see the README)."
+            },
+            "title": {
+              "type": "string",
+              "pattern": "\\S",
+              "description": "What the document is called, e.g. the title of the report."
+            }
+          },
+          "description": "A human readable description of the scenario, written elsewhere. Informal: nothing pins or checks it against the card."
         }
       }
     },
