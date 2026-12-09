@@ -7,8 +7,13 @@ reported separately, so a check only reports what it can see and skips values of
 from __future__ import annotations
 
 import hashlib
+import re
 
 from ...result import Issue
+from ..publication.checks import doi_id
+
+_DOI = re.compile(r"10\.[0-9]{4,9}/\S+")
+
 
 def _dict(value) -> dict:
     return value if isinstance(value, dict) else {}
@@ -162,11 +167,53 @@ def _profile(fdo: dict, kind: str) -> list[Issue]:
         issues.append(Issue("error", "profile/name", "a scenario card is named scenario-card-<scenario.id>"))
     if kind == "publication" and isinstance(profile.get("name"), str) and not profile["name"].startswith("publication-"):
         issues.append(Issue("error", "profile/name", "a publication is named publication-<publication.id>"))
+    if "citation" in profile:
+        issues += _citation(profile.get("citation"), kind)
     if kind == "model" and "episerveModelCard" not in profile:
         issues.append(Issue("warning", "profile/episerveModelCard",
                             "the model has no card; the catalog shows it without task, parameters and outputs"))
     if kind == "run" and not profile.get("url"):
         issues.append(Issue("warning", "profile/url", "missing; the model image is not recorded"))
+    return issues
+
+
+def citation_dois(profile) -> list[str]:
+    """The DOIs a profile cites (``profile.citation``), in order, without blanks; malformed entries are skipped."""
+    dois = []
+    for entry in _list(_dict(profile).get("citation")):
+        doi = _dict(entry).get("identifier")
+        if isinstance(doi, str) and doi.strip():
+            dois.append(doi.strip())
+    return dois
+
+
+def citation_qids(profile) -> list[str]:
+    """The QIDs of the publications a profile cites, in order and without repeats.
+
+    A publication is named ``publication-<doi_id>``, so the QID follows from the DOI alone and a resource
+    can cite a paper that is not in the catalog yet.
+    """
+    qids: list[str] = []
+    for doi in citation_dois(profile):
+        if _DOI.fullmatch(doi):
+            qid = publication_qid("publication-" + doi_id(doi))
+            if qid not in qids:
+                qids.append(qid)
+    return qids
+
+
+def _citation(citation, kind: str) -> list[Issue]:
+    if kind == "publication":
+        return [Issue("error", "profile/citation", "a publication has no citation; a resource cites a publication, not the other way round")]
+    issues, seen = [], set()
+    for number, entry in enumerate(_list(citation)):
+        doi = _dict(entry).get("identifier")
+        if not isinstance(doi, str) or not _DOI.fullmatch(doi.strip()):
+            continue                                                    # the schema reports the form
+        key = doi.strip().lower()
+        if key in seen:
+            issues.append(Issue("warning", f"profile/citation/{number}", f"{doi!r} is cited twice"))
+        seen.add(key)
     return issues
 
 

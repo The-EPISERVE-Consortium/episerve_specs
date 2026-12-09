@@ -49,6 +49,7 @@ timestamps may include fractional seconds and UTC offsets.
 - **A component can name the spec its file follows** in `conformsTo`. The file of a pathogen card and
   the definition of a benchmark must (since 0.17.0), so the record itself says which spec they follow.
 - **A scenario card can have a second component** (since 0.22.0), `components/scenario-description.pdf` with `mediaType: application/pdf`: a human readable description of the scenario, named by `scenario.document` in the card (see the [scenario-card](../scenario_card/README.md) spec).
+- **`profile.citation`** (since 0.24.0) lists the publications an object cites: the paper that describes a dataset or a model, or that a pathogen card or a scenario takes its numbers from. Each entry is `{"@type": "ScholarlyArticle", "identifier": "<DOI>"}`, the DOI without a resolver prefix (schema.org `citation`). The link belongs to the resource and not to the publication: a publication has no `citation` (error). The publication's QID follows from the DOI (`publication-<doi_id>`, `citation_qids`), so a resource can cite a paper that is not in the catalog yet. A DOI cited twice gives a warning. A pathogen card does not need the field: the catalog takes the DOIs of its records.
 - Additional keys are allowed everywhere: writers such as the X scraper add their own to `provenance`.
 
 ## Kinds

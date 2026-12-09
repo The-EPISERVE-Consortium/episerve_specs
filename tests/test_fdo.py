@@ -543,3 +543,37 @@ def test_a_publication_is_named_after_its_id(publication):
 def test_a_publication_needs_its_component(publication):
     publication["kernel"]["fdo:hasComponent"][0]["@id"] = "components/scenario-card.json"
     assert validate(publication).errors
+
+
+def test_a_dataset_can_cite_publications(processed):
+    from episerve_specs import citation_dois, citation_qids, publication_qid
+    processed["profile"]["citation"] = [{"@type": "ScholarlyArticle", "identifier": "10.1503/cmaj.091807"},
+                                        {"identifier": "10.1016/S0140-6736(20)30183-5"}]
+    assert validate(processed).issues == []
+    assert citation_dois(processed["profile"]) == ["10.1503/cmaj.091807", "10.1016/S0140-6736(20)30183-5"]
+    assert citation_qids(processed["profile"]) == [
+        publication_qid("publication-10-1503-cmaj-091807"), publication_qid("publication-10-1016-s0140-6736-20-30183-5")]
+
+
+def test_a_malformed_citation_is_an_error(processed):
+    for bad in ([{"identifier": "https://doi.org/10.1503/x"}], [{"identifier": ""}], [{"name": "x"}], "10.1503/x"):
+        processed["profile"]["citation"] = bad
+        assert validate(processed).errors, bad
+
+
+def test_a_doi_cited_twice_is_a_warning_and_one_qid(processed):
+    from episerve_specs import citation_qids
+    processed["profile"]["citation"] = [{"identifier": "10.1503/CMAJ.091807"}, {"identifier": "10.1503/cmaj.091807"}]
+    assert has(validate(processed), "profile/citation/1", "cited twice", "warning")
+    assert len(citation_qids(processed["profile"])) == 1
+
+
+def test_a_publication_has_no_citation(publication):
+    publication["profile"]["citation"] = [{"identifier": "10.1503/cmaj.091807"}]
+    assert has(validate(publication), "profile/citation", "a publication has no citation")
+
+
+def test_citation_helpers_cope_with_garbage():
+    from episerve_specs import citation_dois, citation_qids
+    for profile in (None, {}, {"citation": None}, {"citation": [None, 3, {"identifier": 4}, {"identifier": "nope"}]}):
+        assert citation_dois(profile) in ([], ["nope"]) and citation_qids(profile) == []

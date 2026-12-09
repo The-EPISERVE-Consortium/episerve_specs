@@ -41,7 +41,13 @@
       }
     ],
     "license": "cc-by",
-    "creditText": "Robert Koch-Institut (RKI), GrippeWeb Weekly Report Data, licensed under CC BY 4.0."
+    "creditText": "Robert Koch-Institut (RKI), GrippeWeb Weekly Report Data, licensed under CC BY 4.0.",
+    "citation": [
+      {
+        "@type": "ScholarlyArticle",
+        "identifier": "10.1503/cmaj.091807"
+      }
+    ]
   },
   "provenance": {
     "prov:generatedAtTime": "2026-11-21T00:00:10Z",
