@@ -288,7 +288,7 @@
         "@id": { "$ref": "#/$defs/qid" },
         "digitalObjectType": {
           "enum": ["https://schema.org/Dataset", "https://schema.org/SoftwareApplication", "https://schema.org/ScholarlyArticle"],
-          "description": "Dataset for every object that is a set of files (datasets, model runs, benchmarks, pathogen and scenario cards); SoftwareApplication for a model; ScholarlyArticle for a publication (since 0.25.0, which has no component). What kind of object it is shows in the profile and the provenance."
+          "description": "Dataset for every object that is a set of files (datasets, model runs, benchmarks, pathogen and scenario cards); SoftwareApplication for a model; ScholarlyArticle for a publication (which has no component). What kind of object it is shows in the profile and the provenance."
         },
         "primaryIdentifier": { "$ref": "#/$defs/qid" },
         "kernelVersion": { "const": "v1" },
@@ -353,7 +353,7 @@
         "episerveBenchmark": { "$ref": "#/$defs/benchmark" },
         "episerveModelCard": { "$ref": "#/$defs/modelCard" },
         "citation": {
-        "description": "Publications this object cites (since 0.24.0): the paper that describes a dataset or a model, or that a pathogen card or scenario takes its numbers from. Each entry names the DOI; the publication's QID follows from it (publication_qid of publication-<doi_id>). Not for a publication.",
+        "description": "Publications this object cites: the paper that describes a dataset or a model, or that a pathogen card or scenario takes its numbers from. Each entry names the DOI; the publication's QID follows from it (publication_qid of publication-<doi_id>). Not for a publication.",
         "type": "array",
         "items": { "$ref": "#/$defs/citation" }
       }

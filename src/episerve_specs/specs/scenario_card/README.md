@@ -1,6 +1,6 @@
 # Scenario card, version 1
 
-**Since** package 0.19.0 (`population.protection` since 0.20.0, `population.vaccination` since 0.21.0) · **Status:** draft
+**Status:** draft
 
 A scenario card describes the world at the start of a simulation (t₀): which
 pathogen with which parameter values, which population and which initial state.
@@ -42,7 +42,7 @@ use them.
 | `purpose` | `decision_making`, `sensitivity_analysis`, `situational_awareness`, `horizon_scanning`, `forecasting` or `value_of_information` (after Runge et al., Epidemics 2024) | no |
 | `location` | `scheme`, `code`, `name`: `ags` (German regional key, 2 to 12 digits), `nuts` (EU region, e.g. `DE300`) or `iso3166` (country or subdivision, e.g. `DE` or `DE-BE`) | no |
 | `notes` | free text | no |
-| `document` | a PDF with a human readable description of the scenario (since 0.22.0): `component` (always `scenario-description.pdf`) and an optional `title`. See below | no |
+| `document` | a PDF with a human readable description of the scenario: `component` (always `scenario-description.pdf`) and an optional `title`. See below | no |
 
 ### Document
 
@@ -91,8 +91,8 @@ Uncertainty in `summary` or `distribution` is kept with the value.
 | `age_groups` | lower bounds of the age groups in years, ascending, starting at 0; the last group is open-ended, e.g. `[0, 5, 18, 65]` | no |
 | `age_shares` | with `age_groups`: the share of the population in each group, summing to 1 | with `age_groups` |
 | `initial` | for each state other than susceptible (`exposed`, `infectious`, `recovered`, `hospitalised`, `dead`): the fraction in that state. One number without `age_groups`; with them a list of one fraction per group, of that group | yes |
-| `protection` | partial protection of those still susceptible at t₀, from vaccination and past infection together: `infection` (reduction in the risk of infection) and `severe_disease` (reduction in the risk of severe disease, i.e. hospitalisation, once infected). Each is a fraction from 0 to 1: one number without `age_groups`, with them one per group. Both optional (since 0.20.0) | no |
-| `vaccination` | vaccination coverage and effectiveness at t₀ (since 0.21.0), see below | no |
+| `protection` | partial protection of those still susceptible at t₀, from vaccination and past infection together: `infection` (reduction in the risk of infection) and `severe_disease` (reduction in the risk of severe disease, i.e. hospitalisation, once infected). Each is a fraction from 0 to 1: one number without `age_groups`, with them one per group. Both optional | no |
+| `vaccination` | vaccination coverage and effectiveness at t₀, see below | no |
 
 Susceptible is what remains. `protection` does not move anyone to another state: it says how well the susceptible
 are protected, as a vaccine effectiveness does. People in `recovered` are fully immune and are not counted again.

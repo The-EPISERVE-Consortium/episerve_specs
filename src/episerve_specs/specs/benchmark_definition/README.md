@@ -1,6 +1,6 @@
 # Benchmark definition, version 1
 
-**Since** package 0.15.0 · **Status:** draft. Stable once no rule has changed for two releases of the API server's materializer, or on 2027-03-01, whichever comes first. Until then, rules may tighten within v1 after checking every definition in lakeFS.
+**Status:** draft. Stable once no rule has changed for two releases of the API server's materializer, or on 2027-03-01, whichever comes first. Until then, rules may tighten within v1 after checking every definition in lakeFS.
 
 The frozen definition of a finalized benchmark: the prediction task, the two generated
 data files and how they were made. The API server writes it when a benchmark is

@@ -1,6 +1,6 @@
 # Pathogen card, version 1
 
-**Since** package 0.8.0 · **Status:** stable
+**Status:** stable
 
 A pathogen card collects what is known about one pathogen: its identity and
 estimates of epidemiological parameters, each with its source. It is written by
@@ -43,7 +43,7 @@ that typos do not pass unnoticed.
 | `context` | `country`, `region`, `start_date`, `end_date`, `age`, `age_min`, `age_max`, `sex`, `population`, `sample_size` | no |
 | `data_group` | the same value marks estimates from the same data | no |
 | `excluded_reason` | why the record must not be used | no |
-| `superseded_by` | the `id` of the record that replaces this one (since 0.12.0) | no |
+| `superseded_by` | the `id` of the record that replaces this one | no |
 | `notes` | free text | no |
 
 - `origin.type` is `import` for a record copied from a database, also by hand

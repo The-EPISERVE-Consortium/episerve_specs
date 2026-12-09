@@ -1,6 +1,6 @@
 # FDO, version 1
 
-**Since** package 0.6.0 · **Status:** draft. The dataset downloader, model runner, and API server test the records they write against this spec. Draft validation rules may tighten within v1 after checking existing platform records and downstream tests.
+**Status:** draft. The dataset downloader, model runner, and API server test the records they write against this spec. Draft validation rules may tighten within v1 after checking existing platform records and downstream tests.
 
 The metadata record (`<QID>.fdo.json`) of an object on the EPISERVE platform: a
 **raw dataset**, a **processed dataset**, a **model run**, a **benchmark**, a
@@ -47,23 +47,23 @@ timestamps may include fractional seconds and UTC offsets.
   how DOIP addresses it). `componentId` is the file name; in a model run it can repeat
   (`output/observed/x.tsv`, `output/scenario/x.tsv`), which gives a warning.
 - **A component can name the spec its file follows** in `conformsTo`. The file of a pathogen card and
-  the definition of a benchmark must (since 0.17.0), so the record itself says which spec they follow.
-- **A scenario card can have a second component** (since 0.22.0), `components/scenario-description.pdf` with `mediaType: application/pdf`: a human readable description of the scenario, named by `scenario.document` in the card (see the [scenario-card](../scenario_card/README.md) spec).
-- **`profile.citation`** (since 0.24.0) lists the publications an object cites: the paper that describes a dataset or a model, or that a pathogen card or a scenario takes its numbers from. Each entry is `{"@type": "ScholarlyArticle", "identifier": "<DOI>"}`, the DOI without a resolver prefix (schema.org `citation`). The link belongs to the resource and not to the publication: a publication has no `citation` (error). The publication's QID follows from the DOI (`publication-<doi_id>`, `citation_qids`), so a resource can cite a paper that is not in the catalog yet. A DOI cited twice gives a warning. A pathogen card does not need the field: the catalog takes the DOIs of its records.
+  the definition of a benchmark must, so the record itself says which spec they follow.
+- **A scenario card can have a second component**, `components/scenario-description.pdf` with `mediaType: application/pdf`: a human readable description of the scenario, named by `scenario.document` in the card (see the [scenario-card](../scenario_card/README.md) spec).
+- **`profile.citation`** lists the publications an object cites: the paper that describes a dataset or a model, or that a pathogen card or a scenario takes its numbers from. Each entry is `{"@type": "ScholarlyArticle", "identifier": "<DOI>"}`, the DOI without a resolver prefix (schema.org `citation`). The link belongs to the resource and not to the publication: a publication has no `citation` (error). The publication's QID follows from the DOI (`publication-<doi_id>`, `citation_qids`), so a resource can cite a paper that is not in the catalog yet. A DOI cited twice gives a warning. A pathogen card does not need the field: the catalog takes the DOIs of its records.
 - Additional keys are allowed everywhere: writers such as the X scraper add their own to `provenance`.
 
 ## Kinds
 
 | Kind | Recognised by | `provenance` requires | Profile |
 |---|---|---|---|
-| pathogen card (since 0.8.0) | `profile.additionalType: pathogen-card` | `prov:generatedAtTime`, `prov:wasAttributedTo`; `prov:wasDerivedFrom` is optional | `license` (warning if missing). The `@id` is derived from `profile.name` (see below) and has no `-raw` suffix, and one component is `components/pathogen-card.json`, with `conformsTo` naming the [pathogen-card](../pathogen_card/README.md) spec |
-| scenario card (since 0.19.0) | `profile.additionalType: scenario-card` | as a pathogen card | `license` (warning if missing). `profile.name` is `scenario-card-<scenario.id>`, the `@id` is derived from it (see below), and one component is `components/scenario-card.json`, with `conformsTo` naming the [scenario-card](../scenario_card/README.md) spec |
-| publication (since 0.23.0) | `profile.additionalType: publication` | as a pathogen card | `license` (warning if missing). `profile.name` is `publication-<publication.id>`, the `@id` is derived from it as for a card (`publication_qid`), and, since 0.25.0, no component: the content is in the profile (`@type: ScholarlyArticle`, `headline`, `author`, `datePublished`, `genre`, `isPartOf`, `identifier`, `url`, `abstract`, `keywords`, `version`; `kernel.digitalObjectType` is `https://schema.org/ScholarlyArticle`), checked by the rules of the [publication](../publication/README.md) spec |
-| model (since 0.18.0) | `profile.@type: SoftwareApplication`; `kernel.digitalObjectType` is then `https://schema.org/SoftwareApplication` | `prov:generatedAtTime`, `prov:wasAttributedTo` | `url` (the image), `softwareVersion` (its tag), `codeRepository`, `license`, and `episerveModelCard` (`component: model-card.json`, `sha256`). The card is the component `components/model-card.json`, with `conformsTo` naming the [model-card](../model_card/README.md) spec. A model without a card has no component and gives a warning |
+| pathogen card | `profile.additionalType: pathogen-card` | `prov:generatedAtTime`, `prov:wasAttributedTo`; `prov:wasDerivedFrom` is optional | `license` (warning if missing). The `@id` is derived from `profile.name` (see below) and has no `-raw` suffix, and one component is `components/pathogen-card.json`, with `conformsTo` naming the [pathogen-card](../pathogen_card/README.md) spec |
+| scenario card | `profile.additionalType: scenario-card` | as a pathogen card | `license` (warning if missing). `profile.name` is `scenario-card-<scenario.id>`, the `@id` is derived from it (see below), and one component is `components/scenario-card.json`, with `conformsTo` naming the [scenario-card](../scenario_card/README.md) spec |
+| publication | `profile.additionalType: publication` | as a pathogen card | `license` (warning if missing). `profile.name` is `publication-<publication.id>`, the `@id` is derived from it as for a card (`publication_qid`), and no component: the content is in the profile (`@type: ScholarlyArticle`, `headline`, `author`, `datePublished`, `genre`, `isPartOf`, `identifier`, `url`, `abstract`, `keywords`, `version`; `kernel.digitalObjectType` is `https://schema.org/ScholarlyArticle`), checked by the rules of the [publication](../publication/README.md) spec |
+| model | `profile.@type: SoftwareApplication`; `kernel.digitalObjectType` is then `https://schema.org/SoftwareApplication` | `prov:generatedAtTime`, `prov:wasAttributedTo` | `url` (the image), `softwareVersion` (its tag), `codeRepository`, `license`, and `episerveModelCard` (`component: model-card.json`, `sha256`). The card is the component `components/model-card.json`, with `conformsTo` naming the [model-card](../model_card/README.md) spec. A model without a card has no component and gives a warning |
 | raw dataset | `@id` ends in `-raw` | `prov:generatedAtTime`, `prov:wasAttributedTo` | `url` (the source), `distribution`, `license`, `creditText`, `additionalType` (category) |
 | processed dataset | any other dataset | the same, and `prov:wasDerivedFrom`: `{"@id": <raw QID>, "prov:hadPrimarySource": <URL>}`, or a list of them for a dataset of several files | as raw |
 | model run | `prov:wasGeneratedBy` | `@id`, `@type: prov:Activity`, `prov:startedAtTime`, `prov:endedAtTime`, `prov:used` (the inputs, each with an `@id`), `prov:wasAssociatedWith` (the model image, with an `@id`) | `url` is the model image |
-| benchmark | `profile.episerveBenchmark` or `additionalType: benchmarks` | `prov:generatedAtTime`, `prov:wasAttributedTo`, `prov:wasDerivedFrom` (a list of the source objects) | `episerveBenchmark` (the pinned files), `accessRights`. One component is `benchmark-definition.json` (`@id` `#benchmark-definition.json`, since 0.16.0), with `conformsTo` naming the [benchmark-definition](../benchmark_definition/README.md) spec |
+| benchmark | `profile.episerveBenchmark` or `additionalType: benchmarks` | `prov:generatedAtTime`, `prov:wasAttributedTo`, `prov:wasDerivedFrom` (a list of the source objects) | `episerveBenchmark` (the pinned files), `accessRights`. One component is `benchmark-definition.json` (`@id` `#benchmark-definition.json`), with `conformsTo` naming the [benchmark-definition](../benchmark_definition/README.md) spec |
 
 Every other kind has at least one component and the kernel type `https://schema.org/Dataset`.
 
@@ -76,7 +76,7 @@ A benchmark's `episerveBenchmark` metadata contains its `id`, `data_commit`,
 and `files`. Both `files.input` and `files.reference` require a `component`
 name, `sha256` checksum, `rows` count, and `columns` list. `files.definition`
 names the component `benchmark-definition.json` and its checksum; the file follows the
-[`benchmark-definition`](../benchmark_definition/README.md) spec. Since 0.16.0 the
+[`benchmark-definition`](../benchmark_definition/README.md) spec. The
 definition is required, as the pathogen card's file is for a pathogen card; a benchmark
 record written by the platform names this spec in `conformsTo`. Older benchmark provenance can name source objects by bare QID.
 
@@ -84,7 +84,7 @@ record written by the platform names this spec in `conformsTo`. Older benchmark 
 
 The QID of a pathogen or scenario card is derived from its `profile.name`: the SHA-256 of the
 name modulo 10^13, written as 13 digits after `Q` (the formula of the model and
-dataset QIDs). Since 0.9.0 another QID is an error. Because the QID follows from
+dataset QIDs). Another QID is an error. Because the QID follows from
 the name, a card's name never changes. A scenario card's name is `scenario-card-<scenario.id>`
 (another name is an error).
 

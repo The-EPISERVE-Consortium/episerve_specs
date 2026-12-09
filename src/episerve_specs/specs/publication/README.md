@@ -1,11 +1,10 @@
 # Publication spec, v1
 
 A publication is a platform object: bibliographic metadata of a paper, stored in the single file `<QID>.fdo.json`
-(`profile.additionalType: publication`), with a QID and immutable versions. Since 0.25.0 the content is in the
-schema.org profile of that file (a `ScholarlyArticle`) and there is no component; before that it was a separate
-`components/publication.json`. The document of this spec is the editable view of the profile (`publication_record`
-reads it from an FDO, `apply_publication_record` writes it back), and the API and the client still export and
-upload it in this shape. Only metadata is stored; a PDF is not part of v1. Links to other catalog entries (pathogen
+(`profile.additionalType: publication`), with a QID and immutable versions. The content is in the
+schema.org profile of that file (a `ScholarlyArticle`); there is no component. The document of this spec is the
+editable view of the profile (`publication_record` reads it from an FDO, `apply_publication_record` writes it
+back), and the API and the client export and upload it in this shape. Only metadata is stored; a PDF is not part of v1. Links to other catalog entries (pathogen
 cards, models, datasets) are planned for a later version and will only add fields.
 
 A publication has no status: once it validates it is stored and catalogued.

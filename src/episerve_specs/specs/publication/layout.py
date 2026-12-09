@@ -1,6 +1,6 @@
 """Where the content of a publication lives in its FDO.
 
-Since spec 0.25.0 a publication is one file, ``<QID>.fdo.json``: the content is in the schema.org profile
+A publication is one file, ``<QID>.fdo.json``: the content is in the schema.org profile
 (ScholarlyArticle) and there is no component. The record of the publication spec (``version``, ``publication``,
 ``keywords``) is the editable view of it: :func:`record_of` reads it from an FDO, :func:`apply_record` writes it
 back. Both cope with a malformed FDO: what is not there or of the wrong type is left out.
