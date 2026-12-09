@@ -21,8 +21,15 @@ def pinned():
 
 
 @pytest.fixture
-def free():
+def vaccinated():
     return load("berlin-omicron-2022-08.json")
+
+
+@pytest.fixture
+def free(vaccinated):
+    """The same card without the vaccination block, which has its own tests."""
+    del vaccinated["population"]["vaccination"]
+    return vaccinated
 
 
 def issues(doc, severity="error"):
@@ -368,3 +375,68 @@ def test_a_published_scenario_pinning_a_draft_card_is_a_warning(pinned):
     assert pinned_paths(pinned, pathogen_card(), "warning") == ["pathogen/card"]
     published = pathogen_card(card={"card_version": "1.0.0", "status": "published"})
     assert pinned_paths(pinned, published, "warning") == []
+
+
+def test_vaccination_is_optional_and_in_the_free_example(pinned, vaccinated):
+    assert "vaccination" not in pinned["population"]
+    assert "vaccination" in vaccinated["population"]
+    assert issues(vaccinated, "warning") == []
+
+
+def test_protection_is_derived_from_the_vaccination(vaccinated):
+    from episerve_specs.specs.scenario_card.checks import derived_protection
+
+    derived = derived_protection(vaccinated["population"])
+    assert derived["infection"] == pytest.approx(vaccinated["population"]["protection"]["infection"])
+    assert derived["severe_disease"] == pytest.approx(vaccinated["population"]["protection"]["severe_disease"])
+
+
+def test_protection_far_from_the_vaccination_is_a_warning(vaccinated):
+    vaccinated["population"]["protection"]["infection"][3] = 0.5
+    assert paths(vaccinated) == []
+    assert paths(vaccinated, "warning") == ["population/protection/infection"]
+    vaccinated["population"]["protection"]["infection"][3] = 0.135
+    assert issues(vaccinated, "warning") == []
+
+
+def test_vaccination_without_protection_is_fine(vaccinated):
+    del vaccinated["population"]["protection"]
+    assert paths(vaccinated) == [] and issues(vaccinated, "warning") == []
+
+
+def test_vaccination_one_number_without_age_groups(pinned):
+    pinned["population"]["vaccination"] = {"status": [
+        {"name": "booster", "coverage": 0.4, "effectiveness": {"severe_disease": 0.8}}]}
+    assert paths(pinned) == []
+
+
+def test_vaccination_follows_the_age_groups(vaccinated):
+    vaccinated["population"]["vaccination"]["status"][0]["coverage"] = [0.1, 0.2]
+    assert paths(vaccinated) == ["population/vaccination/status/0/coverage"]
+    vaccinated = load("berlin-omicron-2022-08.json")
+    vaccinated["population"]["vaccination"]["status"][1]["effectiveness"]["infection"] = 0.3
+    del vaccinated["population"]["age_groups"], vaccinated["population"]["age_shares"]
+    assert paths(vaccinated)
+
+
+def test_vaccination_coverage_sums_to_at_most_one(vaccinated):
+    vaccinated["population"]["vaccination"]["status"][1]["coverage"] = [0, 0.8, 0.2, 0.2]
+    assert paths(vaccinated) == ["population/vaccination/status"]  # only age group 1: 0.3 + 0.8
+
+
+def test_vaccination_names_are_unique_and_keys_known(vaccinated):
+    vaccinated["population"]["vaccination"]["status"][1]["name"] = "two_doses"
+    assert paths(vaccinated) == ["population/vaccination/status/1/name"]
+    vaccinated = load("berlin-omicron-2022-08.json")
+    vaccinated["population"]["vaccination"]["status"][0]["waning"] = 0.1
+    assert paths(vaccinated)
+    vaccinated = load("berlin-omicron-2022-08.json")
+    vaccinated["population"]["vaccination"]["status"] = []
+    assert paths(vaccinated)
+
+
+def test_a_kind_is_derived_only_if_every_level_gives_it(vaccinated):
+    from episerve_specs.specs.scenario_card.checks import derived_protection
+
+    del vaccinated["population"]["vaccination"]["status"][1]["effectiveness"]["infection"]
+    assert set(derived_protection(vaccinated["population"])) == {"severe_disease"}

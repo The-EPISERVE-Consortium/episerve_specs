@@ -129,6 +129,85 @@ def _per_group(path: str, value, count: int | None, issues: list[Issue]) -> list
     return None if None in fractions else fractions
 
 
+PROTECTION_KINDS = ("infection", "severe_disease")
+_PROTECTION_DIFFERENCE = 0.01
+
+
+def _levels(population: dict, count: int | None, issues: list[Issue]) -> list[tuple[list[float], dict]] | None:
+    """The coverage and the effectiveness per kind of each vaccination level, per age group; None if any is wrong."""
+    status = _dict(population.get("vaccination")).get("status")
+    if not isinstance(status, list) or not status:
+        return None
+    levels = []
+    names = set()
+    for index, level in enumerate(status):
+        level = _dict(level)
+        path = f"population/vaccination/status/{index}"
+        name = level.get("name")
+        if isinstance(name, str) and name in names:
+            issues.append(_error(f"{path}/name", f"{name!r} is used twice"))
+        names.add(name)
+        coverage = _per_group(f"{path}/coverage", level.get("coverage"), count, issues)
+        effectiveness = {}
+        for kind, value in _dict(level.get("effectiveness")).items():
+            # one number is the effectiveness of every age group
+            single = count is not None and _number(value) is not None
+            effectiveness[kind] = [_number(value)] * count if single else _per_group(
+                f"{path}/effectiveness/{kind}", value, count, issues)
+        if coverage is None or None in effectiveness.values():
+            levels = None
+        elif levels is not None:
+            levels.append((coverage, effectiveness))
+    return levels
+
+
+def derived_protection(population: dict) -> dict[str, list[float]]:
+    """The protection derived from population.vaccination: per kind, one value per age group (one without them).
+
+    The sum of coverage × effectiveness over the levels. A kind is derived only if every level gives it. Empty if
+    there is no vaccination block or it is wrong; the checks report what is wrong.
+    """
+    groups = population.get("age_groups")
+    count = len(groups) if isinstance(groups, list) and groups else None
+    levels = _levels(population, count, [])
+    if not levels:
+        return {}
+    derived = {}
+    for kind in PROTECTION_KINDS:
+        if all(kind in effectiveness for _, effectiveness in levels):
+            derived[kind] = [sum(cov[i] * eff[kind][i] for cov, eff in levels) for i in range(len(levels[0][0]))]
+    return derived
+
+
+def _vaccination(population: dict, count: int | None) -> list[Issue]:
+    if "vaccination" not in population:
+        return []
+    issues: list[Issue] = []
+    levels = _levels(population, count, issues)
+    if not levels:
+        return issues
+    groups = population.get("age_groups")
+    for index, total in enumerate(sum(coverage) for coverage in zip(*(cov for cov, _ in levels))):
+        if total > 1 + _TOLERANCE:
+            where = f"age group {index} ({groups[index]}+)" if count is not None else "the population"
+            issues.append(_error("population/vaccination/status", f"the coverage of {where} sums to {total:g}, more than 1"))
+    if issues:
+        return issues
+    for kind, derived in derived_protection(population).items():
+        given = _per_group(f"population/protection/{kind}", _dict(population.get("protection")).get(kind), count, [])
+        if given is None:
+            continue
+        far = [i for i, (a, b) in enumerate(zip(given, derived)) if abs(a - b) > _PROTECTION_DIFFERENCE]
+        if far:
+            issues.append(Issue(
+                "warning", f"population/protection/{kind}",
+                f"differs from the {kind} derived from population.vaccination "
+                f"({', '.join(f'{derived[i]:.3f}' for i in far)} for group {', '.join(map(str, far))}; "
+                f"given {', '.join(f'{given[i]:.3f}' for i in far)})",
+            ))
+    return issues
+
+
 def _population(document: dict) -> list[Issue]:
     population = _dict(document.get("population"))
     groups = population.get("age_groups")
@@ -165,6 +244,7 @@ def _population(document: dict) -> list[Issue]:
         columns.append(fractions)
     for kind, value in _dict(population.get("protection")).items():
         _per_group(f"population/protection/{kind}", value, count, issues)
+    issues += _vaccination(population, count)
 
     for index, total in enumerate(sum(column) for column in zip(*columns)):
         if total > 1 + _TOLERANCE:

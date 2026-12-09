@@ -1,6 +1,6 @@
 # Scenario card, version 1
 
-**Since** package 0.19.0 (`population.protection` since 0.20.0) · **Status:** draft
+**Since** package 0.19.0 (`population.protection` since 0.20.0, `population.vaccination` since 0.21.0) · **Status:** draft
 
 A scenario card describes the world at the start of a simulation (t₀): which
 pathogen with which parameter values, which population and which initial state.
@@ -78,6 +78,7 @@ Uncertainty in `summary` or `distribution` is kept with the value.
 | `age_shares` | with `age_groups`: the share of the population in each group, summing to 1 | with `age_groups` |
 | `initial` | for each state other than susceptible (`exposed`, `infectious`, `recovered`, `hospitalised`, `dead`): the fraction in that state. One number without `age_groups`; with them a list of one fraction per group, of that group | yes |
 | `protection` | partial protection of those still susceptible at t₀, from vaccination and past infection together: `infection` (reduction in the risk of infection) and `severe_disease` (reduction in the risk of severe disease, i.e. hospitalisation, once infected). Each is a fraction from 0 to 1: one number without `age_groups`, with them one per group. Both optional (since 0.20.0) | no |
+| `vaccination` | vaccination coverage and effectiveness at t₀ (since 0.21.0), see below | no |
 
 Susceptible is what remains. `protection` does not move anyone to another state: it says how well the susceptible
 are protected, as a vaccine effectiveness does. People in `recovered` are fully immune and are not counted again.
@@ -86,6 +87,27 @@ people are unprotected. The average over the group is meant; how a model turns i
 is the model's business. Persons per age group and state are
 `count × share × fraction`, rounded by largest remainder so that they add up to
 `count`.
+
+### Vaccination
+
+`vaccination` records where a `protection` comes from. `status` lists the levels, each person counted once at the
+highest level reached; unvaccinated is what remains.
+
+| Key | Content | Required |
+|---|---|---|
+| `as_of` | the date the coverage refers to | no |
+| `source` | where coverage and effectiveness come from | no |
+| `status[].name` | the level, e.g. `one_dose`, `two_doses`, `booster`; unique | yes |
+| `status[].vaccine` | the vaccine or vaccines, free text | no |
+| `status[].coverage` | the share of the population whose highest level is this one: one number without `age_groups`, with them one per group | yes |
+| `status[].effectiveness` | `infection` and/or `severe_disease`: the reduction in risk at this level, 0 to 1. One number (also with `age_groups`, then it holds for every group) or one per group | yes |
+
+The coverage of all levels adds up to at most 1 in every age group. The protection that follows is the sum of
+coverage × effectiveness over the levels, per age group; a kind is derived only if every level gives it
+(`episerve_specs.specs.scenario_card.checks.derived_protection`). Without `protection`, a model or tool may use
+the derived values. With both, a difference of more than 0.01 is a warning: a hand-set `protection` may be intended,
+for example after adjusting for past infection. The sum uses the coverage of the whole population and ignores that
+some of the vaccinated were infected before and are no longer susceptible.
 
 ```json
 "population": {

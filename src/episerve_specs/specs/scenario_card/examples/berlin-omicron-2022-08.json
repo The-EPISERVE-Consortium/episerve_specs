@@ -51,8 +51,26 @@
       "recovered": [0.3, 0.35, 0.4, 0.3]
     },
     "protection": {
-      "infection": [0.1, 0.15, 0.2, 0.3],
-      "severe_disease": [0.5, 0.6, 0.7, 0.85]
+      "infection": [0, 0.03, 0.095, 0.13],
+      "severe_disease": [0, 0.18, 0.475, 0.59]
+    },
+    "vaccination": {
+      "as_of": "2022-08-01",
+      "source": "Illustrative values, not a real estimate.",
+      "status": [
+        {
+          "name": "two_doses",
+          "vaccine": "mRNA",
+          "coverage": [0, 0.3, 0.65, 0.7],
+          "effectiveness": { "infection": 0.1, "severe_disease": 0.6 }
+        },
+        {
+          "name": "booster",
+          "vaccine": "mRNA",
+          "coverage": [0, 0, 0.1, 0.2],
+          "effectiveness": { "infection": 0.3, "severe_disease": 0.85 }
+        }
+      ]
     }
   }
 }

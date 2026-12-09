@@ -363,6 +363,116 @@
             }
           },
           "description": "Protection against infection and against severe disease at t0 (see the README)."
+        },
+        "vaccination": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "as_of": {
+              "type": "string",
+              "format": "date",
+              "description": "The date the coverage refers to."
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Where the coverage and the effectiveness come from."
+            },
+            "status": {
+              "type": "array",
+              "minItems": 1,
+              "description": "The vaccination levels, each person counted once at the highest level reached. Unvaccinated is what remains.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "coverage",
+                  "effectiveness"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The level, e.g. one_dose, two_doses, booster. Unique within the card."
+                  },
+                  "vaccine": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The vaccine or vaccines, free text."
+                  },
+                  "coverage": {
+                    "oneOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      }
+                    ],
+                    "description": "The share of the population (or, with age_groups, of each age group) whose highest level is this one."
+                  },
+                  "effectiveness": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "additionalProperties": false,
+                    "properties": {
+                      "infection": {
+                        "oneOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          }
+                        ],
+                        "description": "Reduction in the risk of infection at this level: one number, or with age_groups one per age group (0 to 1)."
+                      },
+                      "severe_disease": {
+                        "oneOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          }
+                        ],
+                        "description": "Reduction in the risk of severe disease once infected at this level: one number, or with age_groups one per age group (0 to 1)."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "description": "Vaccination coverage and effectiveness at t0, from which protection can be derived (see the README)."
         }
       }
     }
