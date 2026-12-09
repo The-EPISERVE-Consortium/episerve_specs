@@ -6,7 +6,7 @@
     "data_commit": "95e3aa463de8fa9d4b800f750a79cfef3bf5e7e8e7716d07d0ebd19c826a88f8",
     "dataset_qid": "Q9493814122238",
     "date_column": "datum",
-    "description": "Weekly averaged, normalised SARS-CoV-2 viral load in German wastewater (AMELAG), measured as copies per person equivalent. Forecasts are scored over a rolling 8-week horizon (test range 2026-08-19 to 2026-10-07) after a 7-day model warm-up from the history cut-off. Target: viruslast_normalisiert; the single series typ = SARS-CoV-2. Ranking metric: interval score (lower is better), with MAE, RMSE and 80% coverage reported alongside. Intended as a standard benchmark for evaluating zero-shot wastewater forecasting models.",
+    "description": "Weekly averaged, normalised SARS-CoV-2 viral load in German wastewater (AMELAG), measured as copies per person equivalent. Forecasts are scored over a rolling 8-week horizon (test range 2026-08-19 to 2026-10-07) after a 7-day model warm-up from the history cut-off. Target: viruslast_normalisiert; the single series typ = SARS-CoV-2. Default ranking metric: MAE (lower is better), with RMSE, interval score and 80% coverage reported alongside; the leaderboard can be re-ranked by any of them. Intended as a standard benchmark for evaluating zero-shot wastewater forecasting models.",
     "filters": [
       [
         "typ",
