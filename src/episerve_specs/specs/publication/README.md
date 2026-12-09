@@ -1,8 +1,11 @@
 # Publication spec, v1
 
-A publication is a platform object: bibliographic metadata of a paper, stored as one file
-`components/publication.json`, described by an FDO record (`profile.additionalType: publication`), with a QID and
-immutable versions. Only metadata is stored; a PDF is not part of v1. Links to other catalog entries (pathogen
+A publication is a platform object: bibliographic metadata of a paper, stored in the single file `<QID>.fdo.json`
+(`profile.additionalType: publication`), with a QID and immutable versions. Since 0.25.0 the content is in the
+schema.org profile of that file (a `ScholarlyArticle`) and there is no component; before that it was a separate
+`components/publication.json`. The document of this spec is the editable view of the profile (`publication_record`
+reads it from an FDO, `apply_publication_record` writes it back), and the API and the client still export and
+upload it in this shape. Only metadata is stored; a PDF is not part of v1. Links to other catalog entries (pathogen
 cards, models, datasets) are planned for a later version and will only add fields.
 
 A publication has no status: once it validates it is stored and catalogued.
@@ -39,4 +42,8 @@ the terms. A term is added by a new release of this package, which keeps the lis
 
 * `profile.name` is `publication-<publication.id>` and the QID is derived from it exactly as for pathogen cards
   (`publication_qid(name)`), so a publication has the same QID wherever it is written.
-* One component, `components/publication.json`, with `conformsTo` naming this spec.
+* No component. The record maps to the profile like this: `publication.title` is `headline`, `authors` is `author`
+  (a `Person` with `name`, and the ORCID as the URL `https://orcid.org/…` in `identifier`), `year` is `datePublished`,
+  `type` is `genre`, `venue` is `isPartOf.name`, `doi` is `identifier.value` (`propertyID: doi`), `url` and `abstract`
+  keep their names, `keywords` is `keywords` and `version` is `version`. `publication.id` is the part of `profile.name`
+  after `publication-`. `kernel.digitalObjectType` is `https://schema.org/ScholarlyArticle` and `fdo:hasComponent` is empty.

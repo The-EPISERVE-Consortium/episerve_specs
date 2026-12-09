@@ -537,12 +537,51 @@ def test_a_publication_is_named_after_its_id(publication):
         target["@id"] = publication_qid(name)
     publication["kernel"]["primaryIdentifier"] = publication_qid(name)
     publication["profile"]["name"] = name
-    assert [(i.path, i.severity) for i in validate(publication).issues] == [("profile/name", "error")]
+    assert ("profile/name", "error") in [(i.path, i.severity) for i in validate(publication).issues]
 
 
-def test_a_publication_needs_its_component(publication):
-    publication["kernel"]["fdo:hasComponent"][0]["@id"] = "components/scenario-card.json"
-    assert validate(publication).errors
+def test_a_publication_is_one_file_with_its_content_in_the_profile(publication):
+    assert publication["kernel"]["fdo:hasComponent"] == []
+    assert publication["profile"]["@type"] == "ScholarlyArticle"
+    publication["kernel"]["fdo:hasComponent"] = [{"@id": "components/publication.json", "componentId": "publication.json",
+                                                  "mediaType": "application/json"}]
+    assert validate(publication).errors                      # the old layout is not valid any more
+
+
+def test_a_publication_needs_title_authors_and_year(publication):
+    for key in ("headline", "author", "datePublished"):
+        broken = copy.deepcopy(publication)
+        del broken["profile"][key]
+        assert any(i.path == "profile" and key in i.message for i in validate(broken).errors), key
+
+
+def test_the_content_of_a_publication_is_checked_like_its_record(publication):
+    publication["profile"]["keywords"] = ["influenzaa"]
+    publication["profile"]["datePublished"] = "2999"
+    paths = [i.path for i in validate(publication).errors]
+    assert "profile/keywords/0" in paths and "profile/publication/year" in paths
+    publication["profile"]["datePublished"] = "2024"
+    publication["profile"]["identifier"]["value"] = "10.1234/other"
+    assert any("the id is" in i.message for i in validate(publication).errors)
+
+
+def test_the_record_round_trips_through_the_profile(publication):
+    from episerve_specs import apply_publication_record, publication_record
+    record = publication_record(publication)
+    assert record["publication"]["id"] == "10-0000-invented-1" and record["publication"]["year"] == 2024
+    assert record["publication"]["authors"][1] == {"name": "Sample, S.", "orcid": "0000-0002-1825-0097"}
+    assert record["publication"]["venue"] == "Journal of Invented Epidemiology" and record["keywords"] == ["influenza"]
+    again = apply_publication_record(copy.deepcopy(publication), record)
+    assert again["profile"] == publication["profile"]
+    record["publication"].pop("abstract"); record["publication"]["venue"] = None
+    assert "abstract" not in apply_publication_record(again, record)["profile"]
+    assert "isPartOf" not in again["profile"]
+
+
+def test_the_record_view_copes_with_garbage():
+    from episerve_specs import publication_record
+    for fdo in ({}, {"profile": None}, {"profile": {"author": [None, 3], "isPartOf": "x", "datePublished": 4}}):
+        assert publication_record(fdo)["conformsTo"].endswith("publication/v1.json")
 
 
 def test_a_dataset_can_cite_publications(processed):

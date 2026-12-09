@@ -58,7 +58,26 @@
       "then": {
         "properties": {
           "kernel": {
-            "properties": { "fdo:hasComponent": { "contains": { "$ref": "#/$defs/publicationComponent" } } }
+            "properties": {
+              "digitalObjectType": { "const": "https://schema.org/ScholarlyArticle" },
+              "fdo:hasComponent": { "maxItems": 0 }
+            }
+          },
+          "profile": {
+            "required": ["headline", "author", "datePublished"],
+            "properties": {
+              "@type": { "const": "ScholarlyArticle" },
+              "headline": { "type": "string", "minLength": 1 },
+              "author": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/person" } },
+              "datePublished": { "type": "string", "pattern": "^[0-9]{4}$" },
+              "genre": { "enum": ["article", "preprint", "report", "book", "chapter", "thesis", "other"] },
+              "isPartOf": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } },
+              "identifier": { "$ref": "#/$defs/doiIdentifier" },
+              "url": { "type": "string", "pattern": "^https?://\\S+$" },
+              "abstract": { "type": "string" },
+              "keywords": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+              "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" }
+            }
           }
         }
       }
@@ -110,14 +129,18 @@
         ]
       },
       "else": {
-        "properties": {
-          "kernel": {
-            "properties": {
-              "digitalObjectType": { "const": "https://schema.org/Dataset" },
-              "fdo:hasComponent": { "minItems": 1 }
-            }
-          },
-          "profile": { "properties": { "@type": { "const": "Dataset" } } }
+        "if": { "$ref": "#/$defs/isPublication" },
+        "then": {},
+        "else": {
+          "properties": {
+            "kernel": {
+              "properties": {
+                "digitalObjectType": { "const": "https://schema.org/Dataset" },
+                "fdo:hasComponent": { "minItems": 1 }
+              }
+            },
+            "profile": { "properties": { "@type": { "const": "Dataset" } } }
+          }
         }
       }
     }
@@ -264,8 +287,8 @@
       "properties": {
         "@id": { "$ref": "#/$defs/qid" },
         "digitalObjectType": {
-          "enum": ["https://schema.org/Dataset", "https://schema.org/SoftwareApplication"],
-          "description": "Dataset for every object that is a set of files (datasets, model runs, benchmarks, pathogen and scenario cards); SoftwareApplication for a model. What kind of object it is shows in the profile and the provenance."
+          "enum": ["https://schema.org/Dataset", "https://schema.org/SoftwareApplication", "https://schema.org/ScholarlyArticle"],
+          "description": "Dataset for every object that is a set of files (datasets, model runs, benchmarks, pathogen and scenario cards); SoftwareApplication for a model; ScholarlyArticle for a publication (since 0.25.0, which has no component). What kind of object it is shows in the profile and the provenance."
         },
         "primaryIdentifier": { "$ref": "#/$defs/qid" },
         "kernelVersion": { "const": "v1" },
@@ -299,7 +322,7 @@
       "required": ["@type", "@id", "name", "description"],
       "properties": {
         "@context": { "const": "https://schema.org/" },
-        "@type": { "enum": ["Dataset", "SoftwareApplication"], "description": "SoftwareApplication for a model, Dataset for the rest." },
+        "@type": { "enum": ["Dataset", "SoftwareApplication", "ScholarlyArticle"], "description": "SoftwareApplication for a model, ScholarlyArticle for a publication, Dataset for the rest." },
         "@id": { "$ref": "#/$defs/qid" },
         "name": { "type": "string", "minLength": 1 },
         "display_name": {
@@ -392,14 +415,23 @@
         "profile": { "type": "object", "required": ["additionalType"], "properties": { "additionalType": { "const": "publication" } } }
       }
     },
-    "publicationComponent": {
-      "description": "The file of a publication, following the publication spec, which it names in conformsTo.",
+    "person": {
+      "description": "An author of a publication (schema.org Person): the name as in the paper, e.g. 'Conrad, Tim'; the ORCID as a URL.",
       "type": "object",
-      "required": ["@id", "componentId", "conformsTo"],
+      "required": ["name"],
       "properties": {
-        "@id": { "const": "components/publication.json" },
-        "componentId": { "const": "publication.json" },
-        "conformsTo": { "const": "https://api.episerve.zib.de/schemas/publication/v1.json" }
+        "@type": { "const": "Person" },
+        "name": { "type": "string", "minLength": 1 },
+        "identifier": { "type": "string", "pattern": "^https://orcid\\.org/[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$" }
+      }
+    },
+    "doiIdentifier": {
+      "type": "object",
+      "required": ["value"],
+      "properties": {
+        "@type": { "const": "PropertyValue" },
+        "propertyID": { "const": "doi" },
+        "value": { "type": "string", "pattern": "^10\\.[0-9]{4,9}/\\S+$" }
       }
     },
     "scenarioCardComponent": {

@@ -11,32 +11,55 @@
   "@type": "DigitalObject",
   "kernel": {
     "@id": "Q8468264104633",
-    "digitalObjectType": "https://schema.org/Dataset",
+    "digitalObjectType": "https://schema.org/ScholarlyArticle",
     "primaryIdentifier": "Q8468264104633",
     "kernelVersion": "v1",
     "immutable": false,
     "modified": "2026-12-08T00:00:00Z",
-    "fdo:hasComponent": [
-      {
-        "@id": "components/publication.json",
-        "componentId": "publication.json",
-        "mediaType": "application/json",
-        "conformsTo": "https://api.episerve.zib.de/schemas/publication/v1.json"
-      }
-    ]
+    "fdo:hasComponent": []
   },
   "profile": {
     "@context": "https://schema.org/",
-    "@type": "Dataset",
+    "@type": "ScholarlyArticle",
     "@id": "Q8468264104633",
     "name": "publication-10-0000-invented-1",
-    "display_name": "Publication: Invented study of an influenza season with a compartmental model",
+    "display_name": "Invented study of an influenza season with a compartmental model",
     "description": "Example, A.; Sample, S. (2024). Journal of Invented Epidemiology. doi:10.0000/invented.1",
     "additionalType": "publication",
-    "license": "cc-zero"
+    "license": "cc-zero",
+    "headline": "Invented study of an influenza season with a compartmental model",
+    "author": [
+      {
+        "@type": "Person",
+        "name": "Example, A."
+      },
+      {
+        "@type": "Person",
+        "name": "Sample, S.",
+        "identifier": "https://orcid.org/0000-0002-1825-0097"
+      }
+    ],
+    "datePublished": "2024",
+    "genre": "article",
+    "isPartOf": {
+      "@type": "Periodical",
+      "name": "Journal of Invented Epidemiology"
+    },
+    "identifier": {
+      "@type": "PropertyValue",
+      "propertyID": "doi",
+      "value": "10.0000/invented.1"
+    },
+    "url": "https://doi.org/10.0000/invented.1",
+    "abstract": "An invented abstract, for the example only.",
+    "keywords": [
+      "influenza"
+    ],
+    "version": "0.1.0"
   },
   "provenance": {
     "prov:generatedAtTime": "2026-12-08T00:00:00Z",
     "prov:wasAttributedTo": "EPISERVE Consortium"
-  }
+  },
+  "conformsTo": "https://api.episerve.zib.de/schemas/fdo/v1.json"
 }

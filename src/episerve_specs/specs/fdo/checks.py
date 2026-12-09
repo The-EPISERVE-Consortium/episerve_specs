@@ -10,7 +10,9 @@ import hashlib
 import re
 
 from ...result import Issue
+from ..publication.checks import check_v1 as _check_publication
 from ..publication.checks import doi_id
+from ..publication.layout import record_of as _publication_record
 
 _DOI = re.compile(r"10\.[0-9]{4,9}/\S+")
 
@@ -99,7 +101,15 @@ def check_v1(fdo: dict) -> list[Issue]:
     kind = kind_of(fdo)
     for check in (_identity, _components, _profile, _activity_reference):
         issues += check(fdo, kind)
+    if kind == "publication":
+        issues += _publication_content(fdo)
     return issues
+
+
+def _publication_content(fdo: dict) -> list[Issue]:
+    """The checks of the publication spec (DOI and id, year, keyword vocabulary) on the record held by the profile."""
+    return [Issue(i.severity, "profile/" + i.path if i.path else "profile", i.message)
+            for i in _check_publication(_publication_record(fdo))]
 
 
 def _identity(fdo: dict, kind: str) -> list[Issue]:
