@@ -111,6 +111,24 @@ def _manual(path: str, parameter: str, value: dict) -> list[Issue]:
     return issues
 
 
+def _per_group(path: str, value, count: int | None, issues: list[Issue]) -> list[float] | None:
+    """The fractions of a value given as one number, or as one number per age group; None if it is wrong."""
+    if isinstance(value, list):
+        if count is None:
+            issues.append(_error(path, "a list of fractions needs age_groups; without them give one number"))
+            return None
+        if len(value) != count:
+            issues.append(_error(path, f"{len(value)} fractions for {count} age groups"))
+            return None
+        fractions = [_number(v) for v in value]
+    else:
+        if count is not None:
+            issues.append(_error(path, "with age_groups give one fraction per age group"))
+            return None
+        fractions = [_number(value)]
+    return None if None in fractions else fractions
+
+
 def _population(document: dict) -> list[Issue]:
     population = _dict(document.get("population"))
     groups = population.get("age_groups")
@@ -140,24 +158,13 @@ def _population(document: dict) -> list[Issue]:
     columns: list[list[float]] = []
     positive = False
     for state, value in _dict(population.get("initial")).items():
-        path = f"population/initial/{state}"
-        if isinstance(value, list):
-            if count is None:
-                issues.append(_error(path, "a list of fractions needs age_groups; without them give one number"))
-                continue
-            if len(value) != count:
-                issues.append(_error(path, f"{len(value)} fractions for {count} age groups"))
-                continue
-            fractions = [_number(v) for v in value]
-        else:
-            if count is not None:
-                issues.append(_error(path, "with age_groups give one fraction per age group"))
-                continue
-            fractions = [_number(value)]
-        if None in fractions:
+        fractions = _per_group(f"population/initial/{state}", value, count, issues)
+        if fractions is None:
             continue
         positive = positive or any(f > 0 for f in fractions)
         columns.append(fractions)
+    for kind, value in _dict(population.get("protection")).items():
+        _per_group(f"population/protection/{kind}", value, count, issues)
 
     for index, total in enumerate(sum(column) for column in zip(*columns)):
         if total > 1 + _TOLERANCE:

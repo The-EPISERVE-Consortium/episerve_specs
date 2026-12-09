@@ -317,6 +317,52 @@
               }
             ]
           }
+        },
+        "protection": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "infection": {
+              "oneOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              ],
+              "description": "Average reduction in the risk of infection. Reduction in risk for the people still susceptible at t0, from vaccination and past infection together: one number, or with age_groups one per age group (0 to 1)."
+            },
+            "severe_disease": {
+              "oneOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              ],
+              "description": "Average reduction in the risk of severe disease (hospitalisation) once infected. Reduction in risk for the people still susceptible at t0, from vaccination and past infection together: one number, or with age_groups one per age group (0 to 1)."
+            }
+          },
+          "description": "Protection against infection and against severe disease at t0 (see the README)."
         }
       }
     }

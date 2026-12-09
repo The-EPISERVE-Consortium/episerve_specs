@@ -1,6 +1,6 @@
 # Scenario card, version 1
 
-**Since** package 0.19.0 · **Status:** draft
+**Since** package 0.19.0 (`population.protection` since 0.20.0) · **Status:** draft
 
 A scenario card describes the world at the start of a simulation (t₀): which
 pathogen with which parameter values, which population and which initial state.
@@ -77,8 +77,13 @@ Uncertainty in `summary` or `distribution` is kept with the value.
 | `age_groups` | lower bounds of the age groups in years, ascending, starting at 0; the last group is open-ended, e.g. `[0, 5, 18, 65]` | no |
 | `age_shares` | with `age_groups`: the share of the population in each group, summing to 1 | with `age_groups` |
 | `initial` | for each state other than susceptible (`exposed`, `infectious`, `recovered`, `hospitalised`, `dead`): the fraction in that state. One number without `age_groups`; with them a list of one fraction per group, of that group | yes |
+| `protection` | partial protection of those still susceptible at t₀, from vaccination and past infection together: `infection` (reduction in the risk of infection) and `severe_disease` (reduction in the risk of severe disease, i.e. hospitalisation, once infected). Each is a fraction from 0 to 1: one number without `age_groups`, with them one per group. Both optional (since 0.20.0) | no |
 
-Susceptible is what remains. Persons per age group and state are
+Susceptible is what remains. `protection` does not move anyone to another state: it says how well the susceptible
+are protected, as a vaccine effectiveness does. People in `recovered` are fully immune and are not counted again.
+A value of 0.9 means the risk is 90% lower than for someone without any immunity. Without `protection`, all susceptible
+people are unprotected. The average over the group is meant; how a model turns it into a susceptibility multiplier
+is the model's business. Persons per age group and state are
 `count × share × fraction`, rounded by largest remainder so that they add up to
 `count`.
 

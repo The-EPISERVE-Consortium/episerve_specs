@@ -227,6 +227,39 @@ def test_fractions_of_the_population_sum_to_at_most_one(pinned):
     assert paths(pinned) == ["population/initial"]
 
 
+def test_protection_is_optional_and_in_the_examples(pinned, free):
+    assert "protection" not in pinned["population"]
+    assert paths(free) == [] and "protection" in free["population"]
+
+
+def test_protection_per_age_group(free):
+    free["population"]["protection"] = {"infection": [0.1, 0.2, 0.3, 0.4]}
+    assert paths(free) == []
+
+
+def test_protection_one_number_without_age_groups(pinned):
+    pinned["population"]["protection"] = {"infection": 0.2, "severe_disease": 0.8}
+    assert paths(pinned) == []
+
+
+def test_protection_follows_the_age_groups(free, pinned):
+    free["population"]["protection"]["infection"] = [0.1, 0.2]
+    assert paths(free) == ["population/protection/infection"]
+    free["population"]["protection"]["infection"] = 0.2
+    assert paths(free) == ["population/protection/infection"]
+    pinned["population"]["protection"] = {"severe_disease": [0.5]}
+    assert paths(pinned) == ["population/protection/severe_disease"]
+
+
+def test_protection_is_a_fraction_with_known_keys(pinned):
+    pinned["population"]["protection"] = {"infection": 1.2}
+    assert paths(pinned)
+    pinned["population"]["protection"] = {"waning": 0.1}
+    assert paths(pinned)
+    pinned["population"]["protection"] = {}
+    assert paths(pinned)
+
+
 def test_age_groups_start_at_zero(free):
     free["population"]["age_groups"][0] = 1
     assert paths(free) == ["population/age_groups/0"]
