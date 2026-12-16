@@ -2,8 +2,10 @@
 
 **Status:** draft. Stable once no rule has changed for two releases of the API server's materializer, or on 2027-03-01, whichever comes first. Until then, rules may tighten within v1 after checking every definition in lakeFS.
 
-The frozen definition of a finalized benchmark: the prediction task, the two generated
-data files and how they were made. The API server writes it when a benchmark is
+The definition of a benchmark, in one of two forms: a [draft](#draft) holds the prediction
+task of a benchmark that is not finalized; a document without `state` is the frozen definition
+of a finalized benchmark: the prediction task, the two generated data files and how they
+were made. The API server writes the frozen definition when a benchmark is
 finalized, as `components/benchmark-definition.json` of the benchmark's generated object
 in the lakeFS repository `benchmarks`, next to `input.parquet` and `reference.parquet`.
 Its metadata record follows the [`fdo`](../fdo/README.md) spec and names the file's
@@ -14,7 +16,8 @@ documentation.
 - Schema: [`v1.schema.json`](v1.schema.json), published at
   `https://api.episerve.zib.de/schemas/benchmark-definition/v1.json`
 - Extra checks the schema cannot express: [`checks.py`](checks.py)
-- Examples: [`examples/`](examples/): one with `generated_files.commit` and one as written at finalization
+- Examples: [`examples/`](examples/): a finalized benchmark with `generated_files.commit`, one as
+  written at finalization, and a draft
 
 A definition says it follows this version with
 
@@ -26,6 +29,9 @@ Older versions of a definition in lakeFS history have no `conformsTo`. The valid
 recognises them by `kind` and `schema_version` and reports the missing `conformsTo` as an error.
 
 ## Document
+
+The sections `Document`, `benchmark` and `generated_files` describe the frozen definition of a
+finalized benchmark; the draft form is described under [Draft](#draft).
 
 | Key | Content |
 |---|---|
@@ -72,9 +78,33 @@ All keys are present; optional values are `null`.
 | `sources` | the dataset files read: `role` (`target` or a covariate's name), `qid`, `component` |
 | `input`, `reference` | `qid`, `component` (`input.parquet` / `reference.parquet`), `sha256`, `rows`, `columns`; optional `first_date`, `last_date` |
 
+## Draft
+
+A document with `"state": "draft"` defines a benchmark that is not finalized. It has no
+data files. No other value of `state` exists.
+
+| Key | Content |
+|---|---|
+| `conformsTo`, `kind`, `schema_version`, `exported_at` | as above |
+| `state` | `draft` |
+| `benchmark` | the prediction task (below); no other keys |
+
+`benchmark` has all of `name`, `description`, `dataset_qid`, `target_column`, `date_column`,
+`filters`, `covariates`, `history_start`, `history_end`, `test_start`, `test_end`,
+`input_filename` and `created_at`, with the content described above; `history_end` may be
+`null` (resolved at finalization).
+
+A draft has no `generated_files`, `recipe` or `generator`, and its `benchmark` has no `id`
+and none of the values pinned or derived at finalization (`prediction_length`, `data_commit`,
+`component_name`, `truth_points`, `finalized_at`, `retired_at`).
+
 ## Checks beyond the schema
 
-Errors:
+For a draft: covariate names are unique and none is `target`, case aside; `test_start` ≤
+`test_end`; if `history_end` is set, `history_end` < `test_start` and `history_start` ≤
+`history_end`.
+
+For a finalized benchmark, errors:
 
 - `input` and `reference` belong to the generated object (`qid`) and have their fixed names;
   each contains the date and the target column, and no column twice;

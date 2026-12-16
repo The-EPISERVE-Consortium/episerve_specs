@@ -146,6 +146,8 @@ def _check_windows(benchmark: dict, files: dict) -> list[Issue]:
 def check_v1(document: dict) -> list[Issue]:
     """The checks of version 1."""
     benchmark, files = _dict(document.get("benchmark")), _dict(document.get("generated_files"))
+    if document.get("state") == "draft":  # a draft has no files, recipe or derived values
+        return _check_covariates(benchmark, {}) + _check_windows(benchmark, {})
     recipe = _dict(document.get("recipe"))
     issues = _check_files(files, benchmark) + _check_covariates(benchmark, files) \
         + _check_sources(benchmark, files) + _check_windows(benchmark, files)

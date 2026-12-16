@@ -1,0 +1,38 @@
+{
+  "benchmark": {
+    "covariates": [
+      {
+        "aggregation": "mean",
+        "columns": [
+          "temperature_2m_mean"
+        ],
+        "dataset_qid": "Q1234567890123",
+        "date_column": "date",
+        "filters": [],
+        "name": "wetter"
+      }
+    ],
+    "created_at": "2026-12-16 09:30:00",
+    "dataset_qid": "Q9493814122238",
+    "date_column": "datum",
+    "description": null,
+    "filters": [
+      [
+        "typ",
+        "SARS-CoV-2"
+      ]
+    ],
+    "history_end": null,
+    "history_start": null,
+    "input_filename": "input.parquet",
+    "name": "AMELAG SARS-CoV-2 with temperature",
+    "target_column": "viruslast_normalisiert",
+    "test_end": "2026-10-07",
+    "test_start": "2026-08-19"
+  },
+  "conformsTo": "https://api.episerve.zib.de/schemas/benchmark-definition/v1.json",
+  "exported_at": "2026-12-16T09:30:00+00:00",
+  "kind": "episerve.benchmark-definition",
+  "schema_version": 1,
+  "state": "draft"
+}

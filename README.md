@@ -9,7 +9,7 @@ JSON Schemas, examples, and validators for EPISERVE platform formats.
 | [Pathogen card](src/episerve_specs/specs/pathogen_card/README.md) | v1 | What is known about a pathogen: estimates of epidemiological parameters with their sources |
 | [Scenario card](src/episerve_specs/specs/scenario_card/README.md) | v1 (draft) | The world at the start of a simulation: pathogen values (pinned to a pathogen card or set by hand), population and initial state |
 | [Publication](src/episerve_specs/specs/publication/README.md) | v1 (draft) | Bibliographic metadata of a publication with keywords from a controlled vocabulary |
-| [Benchmark definition](src/episerve_specs/specs/benchmark_definition/README.md) | v1 (draft) | The frozen definition of a finalized benchmark: the prediction task, its generated input and reference files, and how they were made |
+| [Benchmark definition](src/episerve_specs/specs/benchmark_definition/README.md) | v1 (draft) | The definition of a benchmark: the prediction task of a draft, or the frozen definition of a finalized benchmark with its generated input and reference files and how they were made |
 
 The [EPISERVE specs playbook](https://github.com/The-EPISERVE-Consortium/episerve_playbooks/blob/main/pb__specs/playbook.md) covers validation in CI and through the API, changing specs, and releasing and rolling out updates.
 

@@ -1,4 +1,4 @@
-"""The frozen definition of a finalized benchmark (components/benchmark-definition.json of its generated object)."""
+"""The definition of a benchmark, as a draft or frozen at finalization (components/benchmark-definition.json of its object)."""
 
 from .checks import check_v1, covariate_columns, detect
 

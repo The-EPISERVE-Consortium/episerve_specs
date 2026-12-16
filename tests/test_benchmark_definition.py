@@ -207,3 +207,75 @@ def test_the_error_names_the_covariate_by_its_place_in_the_list(covariates):
     covariates["benchmark"]["covariates"] = [None, dict(covariates["benchmark"]["covariates"][0], name="target")]
     result = validate(covariates, spec="benchmark-definition")
     assert [i.path for i in result.errors if "cannot be named so" in i.message] == ["benchmark/covariates/1/name"]
+
+
+# Drafts
+
+DRAFT = "draft.json"
+
+
+@pytest.fixture
+def draft() -> dict:
+    return copy.deepcopy(load(DRAFT))
+
+
+def test_draft_example_is_valid():
+    result = validate(load(DRAFT))
+    assert result.valid is True
+    assert result.spec == "benchmark-definition"
+    assert result.issues == [], messages(result)
+
+
+def test_draft_with_open_history_end_is_valid(draft):
+    draft["benchmark"]["history_end"] = None
+    assert validate(draft).issues == []
+
+
+def test_draft_with_generated_files_is_invalid(draft, definition):
+    draft["generated_files"] = definition["generated_files"]
+    result = validate(draft)
+    assert result.valid is False
+    assert any("generated_files" in e.message for e in result.errors), messages(result)
+
+
+@pytest.mark.parametrize("key", ["id", "prediction_length", "data_commit", "component_name",
+                                 "truth_points", "finalized_at", "retired_at"])
+def test_draft_with_a_value_of_finalization_is_invalid(draft, definition, key):
+    draft["benchmark"][key] = definition["benchmark"][key]
+    result = validate(draft)
+    assert [e.path for e in result.errors] == ["benchmark"], messages(result)
+    assert key in result.errors[0].message
+
+
+def test_draft_without_target_column_is_invalid(draft):
+    del draft["benchmark"]["target_column"]
+    result = validate(draft)
+    assert result.valid is False
+    assert messages(result) == ["ERROR: benchmark: 'target_column' is a required property"]
+
+
+def test_finalized_without_generated_files_still_invalid(definition):
+    del definition["generated_files"]
+    result = validate(definition)
+    assert result.valid is False
+    assert messages(result) == ["ERROR: 'generated_files' is a required property"]
+
+
+@pytest.mark.parametrize("state", ["finalized", "other", None])
+def test_only_draft_selects_the_draft_rules(definition, state):
+    definition["state"] = state
+    result = validate(definition)
+    assert result.valid is False
+    assert any("'state' was unexpected" in e.message for e in result.errors), messages(result)
+
+
+def test_draft_window_check(draft):
+    draft["benchmark"]["test_start"], draft["benchmark"]["test_end"] = "2026-10-07", "2026-08-19"
+    result = validate(draft)
+    assert [i.path for i in result.errors if "before test_start" in i.message] == ["benchmark/test_end"]
+
+
+def test_draft_covariate_name_check(draft):
+    draft["benchmark"]["covariates"][0]["name"] = "Target"
+    result = validate(draft)
+    assert [i.path for i in result.errors] == ["benchmark/covariates/0/name"], messages(result)
