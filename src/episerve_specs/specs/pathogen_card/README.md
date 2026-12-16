@@ -19,7 +19,7 @@ that typos do not pass unnoticed.
 | Key | Content | Required |
 |---|---|---|
 | `conformsTo` | the schema URL | yes |
-| `card` | `card_version` (e.g. `0.1.0`), `status` | yes |
+| `card` | `status`, and `card_version` (e.g. `1.1`; required when `published`) | yes |
 | `pathogen` | `species`, `identifiers.ncbi_taxon`; optional `identifiers.icd11`, `short_name`, `family`, `genus` | yes |
 | `diseases` | list of `name`, `icd11` | no |
 | `subtypes` | list of `id`, `name` | no |
@@ -170,12 +170,17 @@ For records that are neither excluded nor superseded:
   overlapping period and no common `data_group`. Resolve it with `superseded_by`,
   `excluded_reason` or a common `data_group`.
 
-## Status
+## Status and versions
 
-A card is `draft` while it is in progress or not reviewed, and `published` once it
-is reviewed. A published card that gets new or changed content that has not been
-reviewed goes back to `draft`. The validator cannot see changes; set the `review`
-of changed records to `unchecked`.
+`status` says what this content is: `published` if it is a published version of the
+card, the one named in `card_version` (major.minor, e.g. `1.1`), and `draft` if it is
+not. A card that was never published has no `card_version`. Any change of the content
+makes it a `draft` again; the published versions stay as they are.
+
+Which versions exist, at which commit, and which of them are withdrawn is recorded in
+the card's metadata record (`profile.episerveReleases`), not in this document. The
+platform sets all of it. The validator cannot see changes; set the `review` of a
+changed record back to `unchecked`.
 
 ## Example
 

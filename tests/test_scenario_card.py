@@ -482,3 +482,23 @@ def test_the_pdf_component_has_its_id_and_media_type(pinned):
     pinned["scenario"]["document"] = {"component": "scenario-description.pdf"}
     wrong = {**PDF, "mediaType": "text/plain", "@id": "#scenario-description.pdf"}
     assert [i.path for i in check_scenario_document(pinned, fdo_with(wrong))] == ["kernel/fdo:hasComponent"] * 2
+
+
+@pytest.mark.parametrize("header", [
+    {"status": "draft"}, {"status": "draft", "card_version": "1.1"}, {"status": "published", "card_version": "2.0"},
+])
+def test_accepted_card_headers(pinned, header):
+    pinned["card"] = header
+    assert validate(pinned, spec="scenario-card").valid
+
+
+def test_a_published_scenario_names_its_version(pinned):
+    pinned["card"] = {"status": "published"}
+    assert not validate(pinned, spec="scenario-card").valid
+
+
+def test_a_pin_may_name_the_version_of_the_card(pinned):
+    pinned["pathogen"]["card"]["version"] = "1.1"
+    assert validate(pinned, spec="scenario-card").valid
+    pinned["pathogen"]["card"]["version"] = "latest"
+    assert not validate(pinned, spec="scenario-card").valid

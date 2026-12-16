@@ -622,3 +622,27 @@ def test_age_groups_of_one_table_do_not_warn():
     old = record(id="ev-0002", data_group="table-1")
     old["context"].update(age_min=60)
     assert_clean(card(young, old))
+
+
+def _with_header(header):
+    import json
+    from importlib import resources
+    path = resources.files("episerve_specs.specs.pathogen_card").joinpath("examples", "invented-pathogen.json")
+    document = json.loads(path.read_text())
+    for record in document["records"]:
+        record["review"] = "checked"
+    document["card"] = header
+    return validate(document, spec="pathogen-card")
+
+
+@pytest.mark.parametrize("header", [
+    {"status": "draft"}, {"status": "draft", "card_version": "1.1"},
+    {"status": "published", "card_version": "1.0"}, {"status": "draft", "card_version": "0.3.0"},
+])
+def test_accepted_card_headers(header):
+    assert _with_header(header).valid
+
+
+@pytest.mark.parametrize("header", [{"status": "published"}, {"status": "draft", "card_version": "1"}])
+def test_refused_card_headers(header):
+    assert not _with_header(header).valid

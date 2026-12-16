@@ -25,7 +25,7 @@ use them.
 | Key | Content | Required |
 |---|---|---|
 | `conformsTo` | the schema URL | yes |
-| `card` | `card_version` (e.g. `0.1.0`), `status` (`draft` or `published`) | yes |
+| `card` | `status` (`draft` or `published`), and `card_version` (e.g. `1.1`; required when `published`) | yes |
 | `scenario` | what the scenario is (below) | yes |
 | `pathogen` | the pathogen and its parameter values (below) | yes |
 | `population` | size and initial state (below) | yes |
@@ -63,7 +63,7 @@ The pathogen is either a pathogen card, pinned to one commit, or named in the sc
 
 | Key | With `card` | Without `card` |
 |---|---|---|
-| `card` | `qid`, `commit` (the lakeFS commit of `pathogen-cards` that holds the card) and `sha256` of `components/pathogen-card.json` at that commit | – |
+| `card` | `qid`, `commit` (the lakeFS commit of `pathogen-cards` that holds the card), `sha256` of `components/pathogen-card.json` at that commit and, for a published version of the card, its `version` (e.g. `1.1`) | – |
 | `subtype` | optional: the `id` of a subtype of the card | not allowed |
 | `name` | not allowed: the card names the pathogen | required |
 | `ncbi_taxon`, `disease_icd11` | not allowed | optional |
@@ -167,11 +167,16 @@ commit with the pinned checksum (the catalog sync does this), and reports:
 | a record that is excluded or superseded | warning |
 | a published scenario that pins a draft card | warning |
 
-## Status
+## Status and versions
 
-A scenario is `draft` while it is in progress, and `published` when its author
-releases it. Until scenarios can be run on the platform, keeping them `draft` is
-advisable.
+`status` says what this content is: `published` if it is a published version of the
+scenario, the one named in `card_version` (major.minor, e.g. `1.1`), and `draft` if it
+is not. Any change of the content makes it a `draft` again; the published versions stay
+as they are and are listed in the card's metadata record (`profile.episerveReleases`).
+
+A draft may pin any commit of a pathogen card. The platform publishes a scenario only
+if its pin names a published, not withdrawn version of the pathogen card
+(`version`, `commit` and `sha256` of that version).
 
 ## Examples
 

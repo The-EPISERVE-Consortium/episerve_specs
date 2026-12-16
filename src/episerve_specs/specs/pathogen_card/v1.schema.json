@@ -19,22 +19,33 @@
     "card": {
       "type": "object",
       "required": [
-        "card_version",
         "status"
       ],
+      "if": {
+        "properties": {
+          "status": {
+            "const": "published"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "card_version"
+        ]
+      },
       "additionalProperties": false,
       "properties": {
         "card_version": {
           "type": "string",
-          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
-          "description": "Version of the card's content, e.g. 0.1.0."
+          "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$",
+          "description": "The last published version of the card, major.minor, e.g. 1.1. Absent before the first publication. Older cards carry a three-part number."
         },
         "status": {
           "enum": [
             "draft",
             "published"
           ],
-          "description": "draft: in progress or not reviewed; published: reviewed and released for use."
+          "description": "published: this content is the version named in card_version; draft: it is not a published version."
         }
       }
     },
