@@ -2,6 +2,7 @@
   "version": "1",
   "terms": [
     {"id": "influenza", "label": {"en": "Influenza", "de": "Influenza"}, "synonyms": ["flu", "grippe"]},
+    {"id": "measles", "label": {"en": "Measles", "de": "Masern"}, "synonyms": ["morbilli", "rubeola"]},
     {"id": "sars-cov-2", "label": {"en": "SARS-CoV-2", "de": "SARS-CoV-2"}, "synonyms": ["covid-19", "covid", "coronavirus"]},
     {"id": "forecasting", "label": {"en": "Forecasting", "de": "Vorhersage"}, "synonyms": ["prediction", "forecast"]},
     {"id": "nowcasting", "label": {"en": "Nowcasting", "de": "Nowcasting"}, "synonyms": ["reporting delay"], "broader": "forecasting"},
