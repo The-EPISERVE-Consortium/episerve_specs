@@ -126,7 +126,8 @@ def _identity(fdo: dict, kind: str) -> list[Issue]:
         issues += _card_qid(fdo.get("@id"), profile.get("name"), scenario_card_qid, "scenario card")
     if kind == "publication":
         issues += _card_qid(fdo.get("@id"), profile.get("name"), publication_qid, "publication")
-    if kind == "benchmark" and kernel.get("immutable") is False:
+    draft = _dict(profile.get("episerveBenchmark")).get("status") == "draft"
+    if kind == "benchmark" and not draft and kernel.get("immutable") is False:
         issues.append(Issue("warning", "kernel/immutable", "a benchmark is finalized and should be immutable"))
     return issues
 

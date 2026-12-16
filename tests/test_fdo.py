@@ -11,7 +11,7 @@ from episerve_specs.specs.fdo.checks import kind_of
 
 EXAMPLES = resources.files("episerve_specs.specs.fdo").joinpath("examples")
 NAMES = sorted(p.name for p in EXAMPLES.iterdir() if p.name.endswith(".json"))
-KINDS = {"raw-dataset.json": "raw", "processed-dataset.json": "processed", "model-run.json": "run", "benchmark.json": "benchmark",
+KINDS = {"raw-dataset.json": "raw", "processed-dataset.json": "processed", "model-run.json": "run", "benchmark.json": "benchmark", "benchmark-draft.json": "benchmark",
          "pathogen-card.json": "card", "scenario-card.json": "scenario", "publication.json": "publication", "model.json": "model"}
 
 
@@ -616,3 +616,60 @@ def test_citation_helpers_cope_with_garbage():
     from episerve_specs import citation_dois, citation_qids
     for profile in (None, {}, {"citation": None}, {"citation": [None, 3, {"identifier": 4}, {"identifier": "nope"}]}):
         assert citation_dois(profile) in ([], ["nope"]) and citation_qids(profile) == []
+
+
+# Benchmark status
+
+
+@pytest.fixture
+def draft_benchmark():
+    return copy.deepcopy(load("benchmark-draft.json"))
+
+
+def test_a_draft_benchmark_needs_no_id_commit_or_data_files(draft_benchmark):
+    assert set(draft_benchmark["profile"]["episerveBenchmark"]) == {"status", "name", "description", "owner"}
+    assert draft_benchmark["kernel"]["immutable"] is False
+    assert [c["componentId"] for c in draft_benchmark["kernel"]["fdo:hasComponent"]] == ["benchmark-definition.json"]
+    result = validate(draft_benchmark)
+    assert result.issues == [], [str(i) for i in result.issues]
+
+
+@pytest.mark.parametrize("key", ["name", "description", "owner"])
+def test_a_draft_benchmark_requires_its_profile_keys(draft_benchmark, key):
+    del draft_benchmark["profile"]["episerveBenchmark"][key]
+    assert has(validate(draft_benchmark), "profile/episerveBenchmark", f"'{key}' is a required property")
+
+
+def test_a_draft_benchmark_lists_its_definition_component(draft_benchmark):
+    draft_benchmark["kernel"]["fdo:hasComponent"] = [{"@id": "#x.json", "componentId": "x.json", "mediaType": "application/json"}]
+    assert not validate(draft_benchmark).valid
+
+
+@pytest.mark.parametrize("status", [None, "final", "retired"])
+def test_a_benchmark_that_is_no_draft_requires_identity_commit_and_files(draft_benchmark, status):
+    metadata = draft_benchmark["profile"]["episerveBenchmark"]
+    if status is None:
+        del metadata["status"]
+    else:
+        metadata["status"] = status
+    result = validate(draft_benchmark)
+    for key in ("id", "data_commit", "files"):
+        assert has(result, "profile/episerveBenchmark", f"'{key}' is a required property")
+    assert has(result, "kernel/immutable", "immutable", "warning")
+
+
+@pytest.mark.parametrize("status", ["final", "retired"])
+def test_a_final_or_retired_benchmark_may_carry_its_description_and_owner(benchmark, status):
+    benchmark["profile"]["episerveBenchmark"].update(
+        status=status, name="AMELAG", description="8 weeks", owner="episerve_user_16",
+        retired_at="2026-12-16T09:30:00Z" if status == "retired" else None)
+    assert validate(benchmark).issues == []
+    benchmark["kernel"]["immutable"] = False
+    assert has(validate(benchmark), "kernel/immutable", "immutable", "warning")
+
+
+@pytest.mark.parametrize("status", ["finalized", "Draft", "", None, 1])
+def test_another_benchmark_status_is_an_error(benchmark, status):
+    benchmark["profile"]["episerveBenchmark"]["status"] = status
+    result = validate(benchmark)
+    assert [i.path for i in result.errors] == ["profile/episerveBenchmark/status"], errors(result)

@@ -469,21 +469,35 @@
 
     "benchmark": {
       "type": "object",
-      "description": "The benchmark's identity, source commit and pinned files.",
-      "required": ["id", "data_commit", "files"],
+      "description": "A draft: the benchmark's name, description and owner. Otherwise (no status, final or retired): the benchmark's identity, source commit and pinned files.",
       "properties": {
-        "id": { "type": "integer", "minimum": 1 },
-        "data_commit": { "type": "string", "minLength": 1 },
-        "files": {
-          "type": "object",
-          "required": ["input", "reference", "definition"],
-          "properties": {
-            "input": { "$ref": "#/$defs/benchmarkDataFile" },
-            "reference": { "$ref": "#/$defs/benchmarkDataFile" },
-            "definition": {
-              "$ref": "#/$defs/benchmarkFile",
-              "description": "The frozen definition (benchmark-definition spec).",
-              "properties": { "component": { "const": "benchmark-definition.json" } }
+        "status": { "enum": ["draft", "final", "retired"] }
+      },
+      "if": { "required": ["status"], "properties": { "status": { "const": "draft" } } },
+      "then": {
+        "required": ["name", "description", "owner"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "description": { "type": ["string", "null"] },
+          "owner": { "type": "string", "minLength": 1 }
+        }
+      },
+      "else": {
+        "required": ["id", "data_commit", "files"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1 },
+          "data_commit": { "type": "string", "minLength": 1 },
+          "files": {
+            "type": "object",
+            "required": ["input", "reference", "definition"],
+            "properties": {
+              "input": { "$ref": "#/$defs/benchmarkDataFile" },
+              "reference": { "$ref": "#/$defs/benchmarkDataFile" },
+              "definition": {
+                "$ref": "#/$defs/benchmarkFile",
+                "description": "The frozen definition (benchmark-definition spec).",
+                "properties": { "component": { "const": "benchmark-definition.json" } }
+              }
             }
           }
         }

@@ -37,7 +37,7 @@ timestamps may include fractional seconds and UTC offsets.
 
 - **`kernel.digitalObjectType` is always `https://schema.org/Dataset`.** Every object is a set of files;
   what kind of object it is shows in the profile and the provenance (see Kinds).
-- **`kernel.immutable`** is `true` for a finalized benchmark and `false` for everything else.
+- **`kernel.immutable`** is `true` for a finalized benchmark and `false` for everything else, including a draft benchmark.
 - **`profile.display_name`** is the title shown in the catalog. It is not a schema.org term but an EPISERVE
   addition, read by the sync flow, the lineage view and the catalog; readers fall back to `name`.
 - **Distribution URLs are `contentUrl`.** No other spelling is written.
@@ -63,7 +63,7 @@ timestamps may include fractional seconds and UTC offsets.
 | raw dataset | `@id` ends in `-raw` | `prov:generatedAtTime`, `prov:wasAttributedTo` | `url` (the source), `distribution`, `license`, `creditText`, `additionalType` (category) |
 | processed dataset | any other dataset | the same, and `prov:wasDerivedFrom`: `{"@id": <raw QID>, "prov:hadPrimarySource": <URL>}`, or a list of them for a dataset of several files | as raw |
 | model run | `prov:wasGeneratedBy` | `@id`, `@type: prov:Activity`, `prov:startedAtTime`, `prov:endedAtTime`, `prov:used` (the inputs, each with an `@id`), `prov:wasAssociatedWith` (the model image, with an `@id`) | `url` is the model image |
-| benchmark | `profile.episerveBenchmark` or `additionalType: benchmarks` | `prov:generatedAtTime`, `prov:wasAttributedTo`, `prov:wasDerivedFrom` (a list of the source objects) | `episerveBenchmark` (the pinned files), `accessRights`. One component is `benchmark-definition.json` (`@id` `#benchmark-definition.json`), with `conformsTo` naming the [benchmark-definition](../benchmark_definition/README.md) spec |
+| benchmark | `profile.episerveBenchmark` or `additionalType: benchmarks` | `prov:generatedAtTime`, `prov:wasAttributedTo`, `prov:wasDerivedFrom` (a list of the source objects) | `episerveBenchmark` (the pinned files; for a draft its name, description and owner), `accessRights`. One component is `benchmark-definition.json` (`@id` `#benchmark-definition.json`), with `conformsTo` naming the [benchmark-definition](../benchmark_definition/README.md) spec |
 
 Every other kind has at least one component and the kernel type `https://schema.org/Dataset`.
 
@@ -72,7 +72,16 @@ A model's card is the model's `model-card.json` from its source repository, stor
 general fields and the checksum of that stored file.
 `episerveModelCard` and the component go together: one without the other is an error.
 
-A benchmark's `episerveBenchmark` metadata contains its `id`, `data_commit`,
+`episerveBenchmark.status` is `draft`, `final` or `retired`, or absent; any other value is an error.
+
+A draft benchmark (`status: draft`) has no data files. Its `episerveBenchmark` requires
+`name`, `description` (a string or `null`) and `owner`, and needs no `id`, `data_commit`
+or `files`; its one component is `benchmark-definition.json`. The other rules for a
+benchmark (`accessRights`, `prov:wasDerivedFrom`, the definition component and its
+`conformsTo`) apply to it too.
+
+A benchmark that is not a draft (`status` `final`, `retired` or absent) may carry `name`,
+`description`, `owner` and `retired_at`. Its `episerveBenchmark` metadata contains its `id`, `data_commit`,
 and `files`. Both `files.input` and `files.reference` require a `component`
 name, `sha256` checksum, `rows` count, and `columns` list. `files.definition`
 names the component `benchmark-definition.json` and its checksum; the file follows the
@@ -99,9 +108,9 @@ scenario_card_qid("scenario-card-covid-delta-homogeneous-1m")   # 'Q245599290991
 
 A record is valid with these, but something is likely missing: a component without `mediaType`, several
 components with the same file name, a dataset without `license`, `url` or `distribution`, a pathogen or scenario card
-without `license`, a benchmark that is not `immutable`, a model without a card.
+without `license`, a benchmark that is neither a draft nor `immutable`, a model without a card.
 
 ## Examples
 
-`examples/` holds one record of each kind. The pathogen card record is invented;
+`examples/` holds one record of each kind, and one of a draft benchmark. The pathogen card and draft benchmark records are invented;
 the scenario card record is that of the first scenario card; the others are taken from the platform.

@@ -1,0 +1,53 @@
+{
+  "@context": [
+    "https://w3id.org/fdo/context/v1",
+    {
+      "schema": "https://schema.org/",
+      "prov": "http://www.w3.org/ns/prov#",
+      "fdo": "https://w3id.org/fdo/vocabulary/"
+    }
+  ],
+  "@id": "Q1797413400123",
+  "@type": "DigitalObject",
+  "conformsTo": "https://api.episerve.zib.de/schemas/fdo/v1.json",
+  "kernel": {
+    "@id": "Q1797413400123",
+    "digitalObjectType": "https://schema.org/Dataset",
+    "primaryIdentifier": "Q1797413400123",
+    "kernelVersion": "v1",
+    "immutable": false,
+    "modified": "2026-12-16T09:30:00Z",
+    "fdo:hasComponent": [
+      {
+        "@id": "#benchmark-definition.json",
+        "componentId": "benchmark-definition.json",
+        "mediaType": "application/json",
+        "conformsTo": "https://api.episerve.zib.de/schemas/benchmark-definition/v1.json"
+      }
+    ]
+  },
+  "profile": {
+    "@context": "https://schema.org/",
+    "@type": "Dataset",
+    "@id": "Q1797413400123",
+    "name": "benchmark-draft-example",
+    "display_name": "AMELAG SARS-CoV-2 with temperature (draft)",
+    "description": "Invented example of a benchmark that is not finalized: the prediction task, without data files.",
+    "additionalType": "benchmarks",
+    "accessRights": "open",
+    "episerveBenchmark": {
+      "status": "draft",
+      "name": "AMELAG SARS-CoV-2 with temperature",
+      "description": null,
+      "owner": "episerve_user_16"
+    }
+  },
+  "provenance": {
+    "prov:generatedAtTime": "2026-12-16T09:30:00Z",
+    "prov:wasAttributedTo": "EPISERVE benchmark designer",
+    "prov:wasDerivedFrom": [
+      "Q9493814122238",
+      "Q1234567890123"
+    ]
+  }
+}
