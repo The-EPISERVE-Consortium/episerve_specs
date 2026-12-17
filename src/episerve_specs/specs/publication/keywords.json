@@ -11,6 +11,7 @@
     {"id": "epidemiological-parameters", "label": {"en": "Epidemiological parameters", "de": "Epidemiologische Parameter"}, "synonyms": ["incubation period", "generation time", "reproduction number"]},
     {"id": "surveillance", "label": {"en": "Surveillance", "de": "Surveillance"}, "synonyms": ["notification data", "sentinel"]},
     {"id": "vaccination", "label": {"en": "Vaccination", "de": "Impfung"}, "synonyms": ["vaccine", "immunisation"]},
+    {"id": "ai", "label": {"en": "AI", "de": "KI"}, "synonyms": ["artificial intelligence", "machine learning", "deep learning", "foundation model", "llm", "ki"]},
     {"id": "genomic-epidemiology", "label": {"en": "Genomic epidemiology", "de": "Genomische Epidemiologie"}, "synonyms": ["phylogenetics", "sequencing"]}
   ]
 }

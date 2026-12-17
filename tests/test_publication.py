@@ -99,7 +99,7 @@ def test_a_keyword_twice(doc):
 
 def test_the_vocabulary_is_consistent():
     vocabulary = keyword_vocabulary()
-    assert len(vocabulary) == 11
+    assert len(vocabulary) == 12
     for term_id, term in vocabulary.items():
         assert term["label"]["en"] and term["label"]["de"]
         assert term.get("broader") is None or term["broader"] in vocabulary
