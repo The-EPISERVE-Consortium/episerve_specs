@@ -60,3 +60,14 @@ def test_result_dict_names_the_validator(timesfm):
     assert d["valid"] is True
     assert d["validator"].startswith("episerve-specs ")
     assert {i["severity"] for i in d["issues"]} <= {"error", "warning"}
+
+
+def test_version_matches_pyproject():
+    """__version__ is stamped on every validation result as ``validator``; a release must bump both."""
+    import re
+    from pathlib import Path
+
+    import episerve_specs
+
+    pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text()
+    assert episerve_specs.__version__ == re.search(r'^version = "([^"]+)"', pyproject, re.M).group(1)
