@@ -1,6 +1,13 @@
 """Specifications, JSON Schemas and validators for EPISERVE platform formats."""
 
-__version__ = "0.28.1"
+from importlib.metadata import PackageNotFoundError as _PackageNotFoundError
+from importlib.metadata import version as _package_version
+
+# The version lives in pyproject.toml only. It is stamped on every validation result as ``validator``.
+try:
+    __version__ = _package_version("episerve-specs")
+except _PackageNotFoundError:  # running from a source tree that is not installed
+    __version__ = "0.0.0+uninstalled"
 
 from .registry import available_specs, detect_spec, load_schema, schema_url, validate  # noqa: E402
 from .result import Issue, Result  # noqa: E402

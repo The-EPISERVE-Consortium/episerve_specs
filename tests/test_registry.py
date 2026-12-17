@@ -63,7 +63,7 @@ def test_result_dict_names_the_validator(timesfm):
 
 
 def test_version_matches_pyproject():
-    """__version__ is stamped on every validation result as ``validator``; a release must bump both."""
+    """__version__ is stamped on every validation result as ``validator``; it comes from pyproject.toml."""
     import re
     from pathlib import Path
 
