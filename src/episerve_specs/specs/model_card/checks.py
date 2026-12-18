@@ -268,6 +268,7 @@ def _outputs(card: dict) -> list[Issue]:
         columns = _list(f.get("columns"))
         issues += _columns(columns, f"{path}/columns", positions=False)
         levels = {}
+        by_name = {c["name"]: c for c in columns if isinstance(c, dict) and isinstance(c.get("name"), str)}
         for j, column in enumerate(columns):
             if not isinstance(column, dict):
                 continue
@@ -277,11 +278,20 @@ def _outputs(card: dict) -> list[Issue]:
                 issues.append(Issue("error", cpath, "a quantile column needs a level"))
             if role != "quantile" and "level" in column:
                 issues.append(Issue("error", f"{cpath}/level", "only a quantile column has a level"))
+            of = column.get("of")
+            if "of" in column and role != "quantile":
+                issues.append(Issue("error", f"{cpath}/of", "only a quantile column has 'of'"))
+            elif isinstance(of, str):
+                if of not in by_name:
+                    issues.append(Issue("error", f"{cpath}/of", f"no column of this file is named '{of}'"))
+                elif by_name[of].get("role") == "quantile":
+                    issues.append(Issue("error", f"{cpath}/of", f"'{of}' is itself a quantile column"))
             level = column.get("level")
             if role == "quantile" and isinstance(level, (int, float)):
-                if level in levels:
-                    issues.append(Issue("error", f"{cpath}/level", f"level {level} is also used by column {levels[level]}"))
-                levels[level] = j
+                key = (of if isinstance(of, str) else None, level)
+                if key in levels:
+                    issues.append(Issue("error", f"{cpath}/level", f"level {level} is also used by column {levels[key]}"))
+                levels[key] = j
             if not simulation and role in _SIMULATION_ROLES:
                 issues.append(Issue("error", f"{cpath}/role", f"{role} is an output role of simulation models"))
             source = _dict(column.get("nameFrom")).get("inputRole")

@@ -240,10 +240,22 @@ The forecast roles follow the [Hubverse](https://hubverse.io/) output types:
 | `time`, `group` | as for inputs |
 | `mean` | mean of the forecast distribution |
 | `median` | median |
-| `quantile` | a quantile; `level` (between 0 and 1) is required and unique per file |
+| `quantile` | a quantile; `level` (between 0 and 1) is required and unique per file, or per `of` |
 | `sample` | one sample path |
 | `point` | a point forecast whose statistic is not specified; use `mean` or `median` when known |
 | `other` | anything else |
+
+A file with quantiles of more than one column says for each quantile column
+which one it belongs to, with `of` (the `name` of a column in the same file).
+A level is then unique among the columns with the same `of`. Without `of`, a
+quantile belongs to the file's only forecast. Validators before 0.30.0 reject
+`of`.
+
+```json
+{ "name": "I",     "role": "state" },
+{ "name": "I_q10", "role": "quantile", "level": 0.1, "of": "I" },
+{ "name": "I_q90", "role": "quantile", "level": 0.9, "of": "I" }
+```
 
 A forecast model's output file without a forecast column (`mean`, `median`,
 `point`, `quantile` or `sample`) gives a warning.

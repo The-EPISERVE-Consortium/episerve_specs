@@ -373,6 +373,11 @@
           "exclusiveMaximum": 1,
           "description": "Quantile level, only for role quantile, e.g. 0.1."
         },
+        "of": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Only for role quantile: the name of the column in the same file that this column is a quantile of. Needed when a file has quantiles of more than one column."
+        },
         "type": { "$ref": "#/$defs/columnTypes" },
         "description": { "type": "string" },
         "required": {

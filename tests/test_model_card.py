@@ -332,6 +332,7 @@ def test_stochastic_on_a_forecast(timesfm):
 
 
 def test_stochastic_needs_replicates(seir):
+    del seir["episerve:outputs"][1:]     # the summary's quantiles would satisfy the rule too
     seir["episerve:outputs"][0]["columns"] = [c for c in seir["episerve:outputs"][0]["columns"] if c["role"] != "replicate"]
     assert has(validate(seir), "episerve:task/stochastic", "no output column has role replicate")
 
@@ -429,3 +430,38 @@ def test_pathogen_parameter_in_a_forecast_card(timesfm):
         "pathogenParameter": {"parameter": "serial_interval", "statistic": "mean"},
     }
     assert validate(timesfm).valid
+
+
+def _with_bounds(card, **extra):
+    """A second series with its own bounds, next to the card's forecast."""
+    columns = card["episerve:outputs"][0]["columns"]
+    columns.append({"name": "deaths", "role": "other"})
+    columns.append({"name": "deaths_q10", "role": "quantile", "level": 0.1, "of": "deaths", **extra})
+    return f"episerve:outputs/0/columns/{len(columns) - 1}"
+
+
+def test_quantiles_of_several_columns_share_levels(timesfm):
+    _with_bounds(timesfm)
+    assert validate(timesfm).valid
+
+
+def test_level_is_unique_per_of(timesfm):
+    path = _with_bounds(timesfm)
+    columns = timesfm["episerve:outputs"][0]["columns"]
+    columns.append({**columns[-1], "name": "again"})
+    assert not has(validate(timesfm), f"{path}/level", "also used")
+    assert has(validate(timesfm), f"episerve:outputs/0/columns/{len(columns) - 1}/level", "also used")
+
+
+@pytest.mark.parametrize("extra, message", [
+    ({"of": "nothing"}, "no column of this file"),
+    ({"of": "deaths_q10"}, "itself a quantile"),
+])
+def test_of_must_name_a_column_that_is_not_a_quantile(timesfm, extra, message):
+    path = _with_bounds(timesfm, **extra)
+    assert has(validate(timesfm), f"{path}/of", message)
+
+
+def test_of_only_on_quantile(timesfm):
+    path = _with_bounds(timesfm, role="other")
+    assert has(validate(timesfm), f"{path}/of", "only a quantile column")
